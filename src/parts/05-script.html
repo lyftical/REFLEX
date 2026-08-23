@@ -1107,7 +1107,14 @@ const Motion = (() => {
     const img = $('.img', art);
     addEventListener('pointermove', e => { if (currentPage !== 'home') return; const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5; img.style.setProperty('--px', (dx * -18).toFixed(1) + 'px'); img.style.setProperty('--py', (dy * -12).toFixed(1) + 'px'); }, { passive: true });
   }
-  return { init() { reveal(); tilt(); fireCards(); faq(); nav(); spot(); } };
+  /* reserve the height of the tallest IF / THEN phrase so the hero never reflows while the text cycles */
+  function heroSizer() {
+    const a = $('#heroIf'), b = $('#heroThen'); if (!a) return;
+    const measure = (el, texts) => { const probe = el.cloneNode(false); probe.removeAttribute('id'); probe.style.cssText = 'position:absolute;visibility:hidden;height:auto;min-height:0;width:' + el.clientWidth + 'px;pointer-events:none'; el.parentNode.appendChild(probe); let h = 0; texts.forEach(t => { probe.textContent = t; h = Math.max(h, probe.offsetHeight); }); probe.remove(); return h; };
+    const fit = () => { a.style.height = b.style.height = ''; a.style.height = measure(a, HERO.map(x => x[0])) + 'px'; b.style.height = measure(b, HERO.map(x => x[1])) + 'px'; };
+    fit(); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 120); }); if (document.fonts?.ready) document.fonts.ready.then(fit);
+  }
+  return { init() { heroSizer(); reveal(); tilt(); fireCards(); faq(); nav(); spot(); } };
 })();
 
 /* ═══════════════════════════════ init ═══════════════════════════════ */

@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REFLEX</title>
-<meta name="description" content="Reflex is an autonomous trading agent. Tell it what to watch across social, news, markets and onchain — and what to do the instant it happens.">
+<meta name="description" content="Reflex is an autonomous trading agent. If it happens online, the trade is already executed.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="REFLEX">
 <meta property="og:title" content="REFLEX">
-<meta property="og:description" content="IF something happens → THEN execute. An autonomous trading agent that watches X, news wires, filings, market data and onchain activity, and fills in 31 ms on Solana. 2.5% only on winning trades.">
+<meta property="og:description" content="If it happens online, the trade is already executed.">
 <meta property="og:image" content="/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="REFLEX — IF Trump posts about Bitcoin, THEN buy $10,000 of BTC">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="REFLEX">
-<meta name="twitter:description" content="IF something happens → THEN execute. Autonomous event-driven trading, 31 ms fills on Solana, 2.5% only on wins.">
+<meta name="twitter:description" content="If it happens online, the trade is already executed.">
 <meta name="twitter:image" content="/og.png">
 <meta name="theme-color" content="#0b0b0c">
 <meta name="theme-color" content="#0b0b0c">
@@ -167,6 +167,8 @@ body.in-app .nav-launch{display:none}
 .hero-kw .arrow{color:var(--signal);font-size:15px;letter-spacing:0}
 .hero-line{font-stretch:78%;font-weight:600;letter-spacing:-.022em;line-height:1;font-size:clamp(40px,5vw,64px);color:var(--bone);transition:opacity .42s ease,transform .42s ease;will-change:opacity,transform}
 .hero-line.if{min-height:2em}
+.hero-line{display:block;overflow:visible}
+.hero-rule > .hero-kw{align-self:start}
 .hero-line.fading{opacity:0;transform:translateY(8px)}
 .hero-line .alt{color:var(--ash)}
 .hero-sub{margin-top:40px;display:grid;grid-template-columns:max-content 1fr;column-gap:clamp(14px,2.4vw,28px)}
@@ -3005,7 +3007,14 @@ const Motion = (() => {
     const img = $('.img', art);
     addEventListener('pointermove', e => { if (currentPage !== 'home') return; const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5; img.style.setProperty('--px', (dx * -18).toFixed(1) + 'px'); img.style.setProperty('--py', (dy * -12).toFixed(1) + 'px'); }, { passive: true });
   }
-  return { init() { reveal(); tilt(); fireCards(); faq(); nav(); spot(); } };
+  /* reserve the height of the tallest IF / THEN phrase so the hero never reflows while the text cycles */
+  function heroSizer() {
+    const a = $('#heroIf'), b = $('#heroThen'); if (!a) return;
+    const measure = (el, texts) => { const probe = el.cloneNode(false); probe.removeAttribute('id'); probe.style.cssText = 'position:absolute;visibility:hidden;height:auto;min-height:0;width:' + el.clientWidth + 'px;pointer-events:none'; el.parentNode.appendChild(probe); let h = 0; texts.forEach(t => { probe.textContent = t; h = Math.max(h, probe.offsetHeight); }); probe.remove(); return h; };
+    const fit = () => { a.style.height = b.style.height = ''; a.style.height = measure(a, HERO.map(x => x[0])) + 'px'; b.style.height = measure(b, HERO.map(x => x[1])) + 'px'; };
+    fit(); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 120); }); if (document.fonts?.ready) document.fonts.ready.then(fit);
+  }
+  return { init() { heroSizer(); reveal(); tilt(); fireCards(); faq(); nav(); spot(); } };
 })();
 
 /* ═══════════════════════════════ init ═══════════════════════════════ */
