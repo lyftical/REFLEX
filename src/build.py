@@ -2,7 +2,7 @@
 """Assemble src/parts/*.html into ../index.html, inlining the artwork as base64."""
 import base64, pathlib, re, subprocess
 ROOT = pathlib.Path(__file__).resolve().parent
-parts = ['01-head', '02-landing', '03-docs', '03b-network', '03c-wallets', '04-app', '05-script']
+parts = ['01-head', '02-landing', '03-docs', '03b-network', '03c-wallets', '03d-token', '04-app', '05-script']
 html = ''.join((ROOT / 'parts' / f'{p}.html').read_text() for p in parts)
 def b64(name, mime):
     return f"data:{mime};base64," + base64.b64encode((ROOT / 'assets' / name).read_bytes()).decode()

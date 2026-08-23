@@ -109,18 +109,56 @@ async function prediction() {
   return out;
 }
 
-/* ── X: needs X_BEARER_TOKEN ── */
+/* ── X: official API with X_BEARER_TOKEN, otherwise the public syndication (embed) endpoint, no key needed ── */
+const X_DEFAULT = ['elonmusk', 'saylor', 'cz_binance', 'VitalikButerin', 'brian_armstrong'];
+function nextData(html) { const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; }
+async function xSyndication(accounts) {
+  const out = [];
+  await Promise.all(accounts.slice(0, 6).map(async a => {
+    const html = await (await get(`https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(a)}`, { headers: { Accept: 'text/html' } })).text();
+    const j = nextData(html); const entries = j?.props?.pageProps?.timeline?.entries || [];
+    for (const e of entries.slice(0, 8)) {
+      const t = e.content?.tweet; if (!t || t.retweeted_status) continue;
+      const text = t.full_text || t.text || ''; const ts = Date.parse(t.created_at) || Date.now();
+      out.push({ id: `x:${t.id_str}`, ts, source: 'x', account: '@' + (t.user?.screen_name || a), entity: entityOf(text), summary: text.slice(0, 140), text, url: `https://x.com/${a}/status/${t.id_str}`, tier: 1, ...score(text, 'x') });
+    }
+  }));
+  return out;
+}
 async function x(accounts) {
-  const token = process.env.X_BEARER_TOKEN; if (!token) throw new Error('no credentials (set X_BEARER_TOKEN)');
-  const from = [...new Set(accounts.map(a => a.replace(/^@/, '')))].slice(0, 10); if (!from.length) return [];
-  const q = encodeURIComponent(from.map(a => `from:${a}`).join(' OR ') + ' -is:retweet');
-  const j = await (await get(`https://api.x.com/2/tweets/search/recent?query=${q}&max_results=20&tweet.fields=created_at,author_id&expansions=author_id&user.fields=username`, { headers: { Authorization: `Bearer ${token}` } })).json();
-  const users = Object.fromEntries((j.includes?.users || []).map(u => [u.id, u.username]));
-  return (j.data || []).map(t => { const text = t.text; return { id: `x:${t.id}`, ts: Date.parse(t.created_at) || Date.now(), source: 'x', account: '@' + (users[t.author_id] || 'unknown'), entity: entityOf(text), summary: text.slice(0, 140), text, url: `https://x.com/i/status/${t.id}`, tier: 1, ...score(text, 'x') }; });
+  const from = [...new Set([...accounts.map(a => a.replace(/^@/, '')), ...X_DEFAULT])].slice(0, 10);
+  const token = process.env.X_BEARER_TOKEN;
+  if (!token) return xSyndication(from);
+  try {
+    const q = encodeURIComponent(from.map(a => `from:${a}`).join(' OR ') + ' -is:retweet');
+    const j = await (await get(`https://api.x.com/2/tweets/search/recent?query=${q}&max_results=20&tweet.fields=created_at,author_id&expansions=author_id&user.fields=username`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const users = Object.fromEntries((j.includes?.users || []).map(u => [u.id, u.username]));
+    return (j.data || []).map(t => { const text = t.text; return { id: `x:${t.id}`, ts: Date.parse(t.created_at) || Date.now(), source: 'x', account: '@' + (users[t.author_id] || 'unknown'), entity: entityOf(text), summary: text.slice(0, 140), text, url: `https://x.com/i/status/${t.id}`, tier: 1, ...score(text, 'x') }; });
+  } catch (e) { return xSyndication(from); }
 }
 
-/* ── webhook-fed sources (Truth Social, Telegram): events arrive through POST /api/ingest ── */
-const webhookOnly = name => async () => { throw new Error(`no public API — push events to /api/ingest (${name})`); };
+/* ── Truth Social: public Mastodon-style API (no key), with /api/ingest as the fallback path ── */
+async function truthSocial(accounts) {
+  const names = [...new Set([...accounts.filter(a => /trump/i.test(a)).map(a => a.replace(/^@/, '')), 'realDonaldTrump'])].slice(0, 3); const out = [];
+  await Promise.all(names.map(async a => {
+    const acct = await (await get(`https://truthsocial.com/api/v1/accounts/lookup?acct=${encodeURIComponent(a)}`)).json(); if (!acct?.id) return;
+    const posts = await (await get(`https://truthsocial.com/api/v1/accounts/${acct.id}/statuses?exclude_replies=true&limit=10`)).json();
+    for (const p of posts || []) { const text = String(p.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); if (!text) continue; out.push({ id: `truth:${p.id}`, ts: Date.parse(p.created_at) || Date.now(), source: 'truth_social', account: '@' + a, entity: entityOf(text), summary: text.slice(0, 140), text, url: p.url, tier: 1, ...score(text, 'truth_social') }); }
+  }));
+  return out;
+}
+
+/* ── Telegram: public channel previews at t.me/s/<channel> (no key) ── */
+const TG_DEFAULT = ['cointelegraph', 'CoinDeskGlobal', 'whale_alert_io'];
+async function telegram(accounts) {
+  const chans = [...new Set([...accounts.filter(a => /^t\.me\/|^tg:/i.test(a)).map(a => a.replace(/^t\.me\/s?\/?|^tg:/i, '')), ...TG_DEFAULT])].slice(0, 5); const out = [];
+  await Promise.all(chans.map(async c => {
+    const html = await (await get(`https://t.me/s/${encodeURIComponent(c)}`, { headers: { Accept: 'text/html' } })).text();
+    const re = /data-post="([^"]+)"[\s\S]*?tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>[\s\S]*?<time[^>]*datetime="([^"]+)"/g; let m, n = 0;
+    while ((m = re.exec(html)) && n++ < 8) { const text = m[2].replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim(); if (!text) continue; out.push({ id: `tg:${m[1].replace('/', ':')}`, ts: Date.parse(m[3]) || Date.now(), source: 'telegram', account: c, entity: entityOf(text), summary: text.slice(0, 140), text, url: `https://t.me/${m[1]}`, tier: 2, ...score(text, 'telegram') }); }
+  }));
+  return out;
+}
 
 export const SOURCE_IDS = ['x', 'truth_social', 'news', 'filings', 'telegram', 'market', 'onchain', 'prediction'];
 let cache = { ts: 0, result: null, key: '' };
@@ -128,8 +166,8 @@ export async function collect(accounts = []) {
   const key = accounts.join(',');
   if (cache.result && Date.now() - cache.ts < 12000 && cache.key === key) return cache.result;
   const parts = await Promise.all([
-    timed('x', () => x(accounts)), timed('truth_social', webhookOnly('Truth Social')), timed('news', news), timed('filings', filings),
-    timed('telegram', webhookOnly('Telegram')), timed('market', market), timed('onchain', onchain), timed('prediction', prediction)
+    timed('x', () => x(accounts)), timed('truth_social', () => truthSocial(accounts)), timed('news', news), timed('filings', filings),
+    timed('telegram', () => telegram(accounts)), timed('market', market), timed('onchain', onchain), timed('prediction', prediction)
   ]);
   const result = { events: parts.flatMap(p => p.events).sort((a, b) => a.ts - b.ts), status: parts.map(p => p.status), prices: { ...prices }, ts: Date.now() };
   cache = { ts: Date.now(), result, key };

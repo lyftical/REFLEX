@@ -11,8 +11,10 @@
       <a href="#/#how" data-nav="home">How it works</a>
       <a href="#/#sources" data-nav="home">Sources</a>
       <a href="#/#fees" data-nav="home">Fees</a>
+      <a href="#/network" data-nav="network">Network</a>
       <a href="#/wallets" data-nav="wallets">Wallets</a>
       <a href="#/docs" data-nav="docs">Docs</a>
+      <a href="#/token" data-nav="token" class="tok">$REFLEX</a>
       <a href="#/app" class="m-only">Launch app →</a>
     </div>
     <div class="nav-right">
@@ -270,24 +272,24 @@
     <div class="wrap section-grid">
       <div class="section-label" data-reveal="left">
         <span class="eyebrow">Fees</span>
-        <p class="note">No subscription. No fee on losing trades. We earn only when a reflex makes you money.</p>
+        <p class="note">No subscription. No fee on losing trades. 100% of fees buy and burn <a href="#/token" class="signal">$REFLEX</a>.</p>
       </div>
       <div>
         <div class="section-head" data-reveal="wipe">
-          <h2 class="display">2.5% of the profit. <em>Only when you win.</em></h2>
-          <p class="lede">Using Reflex is free. When a task closes a trade in profit, Reflex takes 2.5% of the realised gain. If the trade loses, you pay nothing. Paper trading never costs anything.</p>
+          <h2 class="display">10% of the profit. <em>Only when you win.</em></h2>
+          <p class="lede">Using Reflex is free. When a task closes a trade in profit, Reflex takes 10% of the realised gain, and every dollar of it buys and burns $REFLEX. If the trade loses, you pay nothing. Paper trading never costs anything.</p>
         </div>
         <div class="fee-grid" data-reveal="scale">
           <div class="fee-card"><div class="n">$0</div><div class="l">monthly fee</div><div class="d">Unlimited tasks, all eight feeds, the full context engine.</div></div>
           <div class="fee-card"><div class="n">$0</div><div class="l">on losing trades</div><div class="d">A trade that closes at a loss is free. No fee on fills, gas or routing.</div></div>
-          <div class="fee-card hi"><div class="n">2.5<small>%</small></div><div class="l">of realised profit</div><div class="d">Taken at close, on the gain only, never on your principal.</div></div>
+          <div class="fee-card hi"><div class="n">10<small>%</small></div><div class="l">of realised profit</div><div class="d">Taken at close, on the gain only, never on your principal.</div></div>
         </div>
         <div class="fee-example" data-reveal="fade">
           <div class="eyebrow">Example</div>
           <div class="fee-rows">
             <div><span>Task buys $10,000 of BTC, later closes at</span><b>$11,200</b></div>
             <div><span>Realised profit</span><b>$1,200</b></div>
-            <div><span>Reflex fee · 2.5% of profit</span><b class="signal">$30</b></div>
+            <div><span>Reflex fee · 10% of profit</span><b class="signal">$120</b></div><div><span>Of which bought and burned as $REFLEX</span><b class="signal">$120 · 100%</b></div>
             <div><span>Same trade closing at $9,400 · a loss</span><b>$0 fee</b></div>
           </div>
         </div>
@@ -393,16 +395,16 @@
     <div class="wrap section-grid">
       <div class="section-label" data-reveal="left">
         <span class="eyebrow">Live network</span>
-        <p class="note">Every armed task is an agent. Feeds on the left, agents in the middle, venues on the right. Light moves when something fires.</p>
+        <p class="note">Feeds on the left, armed tasks in the middle, venues on the right. Light moves when something fires.</p>
       </div>
       <div>
         <div class="section-head" data-reveal="wipe">
-          <h2 class="display">Eight feeds in. <em>Every agent</em> listening.</h2>
-          <p class="lede">A live map of what Reflex is watching and who is acting on it, anonymised. Open the full graph to inspect any agent.</p>
+          <h2 class="display">Eight feeds in. <em>Every task</em> listening.</h2>
+          <p class="lede">A live map of what Reflex is watching and who is acting on it, anonymised. Open the full graph to inspect any task.</p>
         </div>
         <div class="netwrap" data-reveal="scale">
           <div class="net-head"><span class="mono" id="netPreviewStats">—</span><a href="#/network" class="btn btn-secondary btn-sm">Open the network <span class="arrow">→</span></a></div>
-          <canvas class="net" id="netPreview" height="440"></canvas>
+          <canvas class="net" id="netPreview" height="520"></canvas>
         </div>
       </div>
     </div>
@@ -428,7 +430,7 @@
           <a href="#/" class="wordmark"><span class="mark" aria-hidden="true"><img src="{{AVATAR}}" alt="" width="30" height="30"></span>REFLEX</a>
           <p>A programmable connection between what happens online and what happens in your portfolio.</p>
         </div>
-        <div data-reveal style="--i:1"><h4>Product</h4><ul><li><a href="#/#how">How it works</a></li><li><a href="#/#sources">Sources</a></li><li><a href="#/#execution">Execution</a></li><li><a href="#/network">Network</a></li><li><a href="#/#fees">Fees</a></li><li><a href="#/#pricing">API pricing</a></li><li><a href="#/wallets">Wallets</a></li><li><a href="#/app">Launch app</a></li></ul></div>
+        <div data-reveal style="--i:1"><h4>Product</h4><ul><li><a href="#/#how">How it works</a></li><li><a href="#/#sources">Sources</a></li><li><a href="#/#execution">Execution</a></li><li><a href="#/network">Network</a></li><li><a href="#/#fees">Fees</a></li><li><a href="#/#pricing">API pricing</a></li><li><a href="#/wallets">Wallets</a></li><li><a href="#/token">$REFLEX</a></li><li><a href="#/app">Launch app</a></li></ul></div>
         <div data-reveal style="--i:2"><h4>Docs</h4><ul><li><a href="#/docs/quickstart">Quickstart</a></li><li><a href="#/docs/triggers">Triggers</a></li><li><a href="#/docs/actions">Actions</a></li><li><a href="#/docs/spec">Task spec</a></li><li><a href="#/docs/api">REST API</a></li></ul></div>
         <div data-reveal style="--i:3"><h4>Company</h4><ul><li><a href="#/docs/security">Security</a></li><li><a href="#/docs/risk">Risk disclosure</a></li><li><a href="mailto:hello@reflex.trade">Contact</a></li><li><a href="https://x.com" target="_blank" rel="noopener">X</a></li></ul></div>
       </div>

@@ -625,8 +625,8 @@ body.in-app .nav-launch{display:none}
 
 /* ───────────────────────── network graph ───────────────────────── */
 .netwrap{position:relative;border:1px solid var(--slate);border-radius:var(--r);background:radial-gradient(ellipse at 20% 50%,var(--volt-tint),transparent 45%),radial-gradient(ellipse at 80% 50%,var(--signal-tint),transparent 45%),var(--graphite);overflow:hidden}
-.netwrap .net{display:block;width:100%;height:440px}
-.netwrap.full .net{height:max(520px,calc(100vh - 340px))}
+.netwrap .net{display:block;width:100%;height:520px}
+.netwrap.full .net{height:max(640px,calc(100vh - 300px))}
 .net-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--slate);font-size:11.5px;color:var(--ash);letter-spacing:.08em}
 .net-legend{position:absolute;left:14px;bottom:12px;display:flex;gap:16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ash);text-transform:uppercase;pointer-events:none}
 .net-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:-1px}
@@ -735,6 +735,37 @@ body.in-app .nav-launch{display:none}
 .wcard .secret .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 @media (max-width:640px){.vault{grid-template-columns:1fr}.vault-ico{display:none}.vault-row{flex-direction:column}}
 
+
+/* ───────────────────────── $REFLEX token page ───────────────────────── */
+.nav-links a.tok{color:var(--signal);font-weight:600}
+.tokpage{padding:var(--nav-h) 0 80px;min-height:100vh}
+.tok-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px}
+.tok-chart{border:1px solid var(--slate);border-radius:var(--r);background:var(--graphite);overflow:hidden}
+.tok-embed{min-height:460px;position:relative;background:var(--ink)}
+.tok-embed gecko-coin-price-chart-widget{display:block;min-height:460px}
+.tok-embed .empty{position:absolute;inset:16px;display:flex;align-items:center;justify-content:center;text-align:center}
+.tok-side{border:1px solid var(--slate);border-radius:var(--r);background:var(--graphite)}
+.tok-flow{list-style:none;margin:0;padding:6px 18px 14px;counter-reset:f}
+.tok-flow li{position:relative;padding:14px 0 14px 40px;border-top:1px solid var(--slate);counter-increment:f}
+.tok-flow li:first-child{border-top:0}
+.tok-flow li::before{content:counter(f);position:absolute;left:0;top:14px;width:26px;height:26px;border-radius:50%;border:1px solid var(--signal);color:var(--signal);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center}
+.tok-flow b{display:block;font-weight:600;font-size:14px}
+.tok-flow span{display:block;color:var(--ash);font-size:13px;line-height:1.5;margin-top:4px}
+.tok-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--slate);border:1px solid var(--slate);border-radius:var(--r);overflow:hidden}
+.tok-alloc{margin-top:14px;border:1px solid var(--slate);border-radius:var(--r);padding:18px 22px;background:var(--ink)}
+.alloc-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 14px;background:var(--slate)}
+.alloc-bar i{flex:var(--w) 0 0;background:var(--c);transform-origin:0 50%;animation:grow 1.2s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.alloc-rows div{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--slate);font-size:13.5px}
+.alloc-rows div:first-child{border-top:0}
+.alloc-rows i{width:10px;height:10px;border-radius:2px;display:inline-block;align-self:center}
+.alloc-rows b{font-family:var(--mono);font-weight:500}
+.alloc-rows em{grid-column:2/4;font-style:normal;color:var(--ash-2);font-size:12px;margin-top:-4px}
+.tok-faq{margin-top:14px;border:1px solid var(--slate);border-radius:var(--r);padding:18px 22px;background:var(--ink)}
+.tok-copy{font-family:var(--mono);font-size:11px;color:var(--ash);border:1px solid var(--slate);padding:4px 8px;border-radius:2px}
+.tok-copy:hover{color:var(--bone);border-color:var(--signal)}
+@media (max-width:900px){.tok-grid{grid-template-columns:1fr}.tok-cards{grid-template-columns:1fr}}
+
 /* ───────────────────────── motion system ───────────────────────── */
 .page.active{animation:pageIn .5s var(--ease) both}
 @keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -783,8 +814,10 @@ body.in-app .spot{display:none}
       <a href="#/#how" data-nav="home">How it works</a>
       <a href="#/#sources" data-nav="home">Sources</a>
       <a href="#/#fees" data-nav="home">Fees</a>
+      <a href="#/network" data-nav="network">Network</a>
       <a href="#/wallets" data-nav="wallets">Wallets</a>
       <a href="#/docs" data-nav="docs">Docs</a>
+      <a href="#/token" data-nav="token" class="tok">$REFLEX</a>
       <a href="#/app" class="m-only">Launch app →</a>
     </div>
     <div class="nav-right">
@@ -1042,24 +1075,24 @@ body.in-app .spot{display:none}
     <div class="wrap section-grid">
       <div class="section-label" data-reveal="left">
         <span class="eyebrow">Fees</span>
-        <p class="note">No subscription. No fee on losing trades. We earn only when a reflex makes you money.</p>
+        <p class="note">No subscription. No fee on losing trades. 100% of fees buy and burn <a href="#/token" class="signal">$REFLEX</a>.</p>
       </div>
       <div>
         <div class="section-head" data-reveal="wipe">
-          <h2 class="display">2.5% of the profit. <em>Only when you win.</em></h2>
-          <p class="lede">Using Reflex is free. When a task closes a trade in profit, Reflex takes 2.5% of the realised gain. If the trade loses, you pay nothing. Paper trading never costs anything.</p>
+          <h2 class="display">10% of the profit. <em>Only when you win.</em></h2>
+          <p class="lede">Using Reflex is free. When a task closes a trade in profit, Reflex takes 10% of the realised gain, and every dollar of it buys and burns $REFLEX. If the trade loses, you pay nothing. Paper trading never costs anything.</p>
         </div>
         <div class="fee-grid" data-reveal="scale">
           <div class="fee-card"><div class="n">$0</div><div class="l">monthly fee</div><div class="d">Unlimited tasks, all eight feeds, the full context engine.</div></div>
           <div class="fee-card"><div class="n">$0</div><div class="l">on losing trades</div><div class="d">A trade that closes at a loss is free. No fee on fills, gas or routing.</div></div>
-          <div class="fee-card hi"><div class="n">2.5<small>%</small></div><div class="l">of realised profit</div><div class="d">Taken at close, on the gain only, never on your principal.</div></div>
+          <div class="fee-card hi"><div class="n">10<small>%</small></div><div class="l">of realised profit</div><div class="d">Taken at close, on the gain only, never on your principal.</div></div>
         </div>
         <div class="fee-example" data-reveal="fade">
           <div class="eyebrow">Example</div>
           <div class="fee-rows">
             <div><span>Task buys $10,000 of BTC, later closes at</span><b>$11,200</b></div>
             <div><span>Realised profit</span><b>$1,200</b></div>
-            <div><span>Reflex fee · 2.5% of profit</span><b class="signal">$30</b></div>
+            <div><span>Reflex fee · 10% of profit</span><b class="signal">$120</b></div><div><span>Of which bought and burned as $REFLEX</span><b class="signal">$120 · 100%</b></div>
             <div><span>Same trade closing at $9,400 · a loss</span><b>$0 fee</b></div>
           </div>
         </div>
@@ -1165,16 +1198,16 @@ body.in-app .spot{display:none}
     <div class="wrap section-grid">
       <div class="section-label" data-reveal="left">
         <span class="eyebrow">Live network</span>
-        <p class="note">Every armed task is an agent. Feeds on the left, agents in the middle, venues on the right. Light moves when something fires.</p>
+        <p class="note">Feeds on the left, armed tasks in the middle, venues on the right. Light moves when something fires.</p>
       </div>
       <div>
         <div class="section-head" data-reveal="wipe">
-          <h2 class="display">Eight feeds in. <em>Every agent</em> listening.</h2>
-          <p class="lede">A live map of what Reflex is watching and who is acting on it, anonymised. Open the full graph to inspect any agent.</p>
+          <h2 class="display">Eight feeds in. <em>Every task</em> listening.</h2>
+          <p class="lede">A live map of what Reflex is watching and who is acting on it, anonymised. Open the full graph to inspect any task.</p>
         </div>
         <div class="netwrap" data-reveal="scale">
           <div class="net-head"><span class="mono" id="netPreviewStats">—</span><a href="#/network" class="btn btn-secondary btn-sm">Open the network <span class="arrow">→</span></a></div>
-          <canvas class="net" id="netPreview" height="440"></canvas>
+          <canvas class="net" id="netPreview" height="520"></canvas>
         </div>
       </div>
     </div>
@@ -1200,7 +1233,7 @@ body.in-app .spot{display:none}
           <a href="#/" class="wordmark"><span class="mark" aria-hidden="true"><img src="data:image/webp;base64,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" alt="" width="30" height="30"></span>REFLEX</a>
           <p>A programmable connection between what happens online and what happens in your portfolio.</p>
         </div>
-        <div data-reveal style="--i:1"><h4>Product</h4><ul><li><a href="#/#how">How it works</a></li><li><a href="#/#sources">Sources</a></li><li><a href="#/#execution">Execution</a></li><li><a href="#/network">Network</a></li><li><a href="#/#fees">Fees</a></li><li><a href="#/#pricing">API pricing</a></li><li><a href="#/wallets">Wallets</a></li><li><a href="#/app">Launch app</a></li></ul></div>
+        <div data-reveal style="--i:1"><h4>Product</h4><ul><li><a href="#/#how">How it works</a></li><li><a href="#/#sources">Sources</a></li><li><a href="#/#execution">Execution</a></li><li><a href="#/network">Network</a></li><li><a href="#/#fees">Fees</a></li><li><a href="#/#pricing">API pricing</a></li><li><a href="#/wallets">Wallets</a></li><li><a href="#/token">$REFLEX</a></li><li><a href="#/app">Launch app</a></li></ul></div>
         <div data-reveal style="--i:2"><h4>Docs</h4><ul><li><a href="#/docs/quickstart">Quickstart</a></li><li><a href="#/docs/triggers">Triggers</a></li><li><a href="#/docs/actions">Actions</a></li><li><a href="#/docs/spec">Task spec</a></li><li><a href="#/docs/api">REST API</a></li></ul></div>
         <div data-reveal style="--i:3"><h4>Company</h4><ul><li><a href="#/docs/security">Security</a></li><li><a href="#/docs/risk">Risk disclosure</a></li><li><a href="mailto:hello@reflex.trade">Contact</a></li><li><a href="https://x.com" target="_blank" rel="noopener">X</a></li></ul></div>
       </div>
@@ -1595,10 +1628,10 @@ curl -X POST https://api.reflex.trade/v1/tasks/tsk_9q2m/arm \
     <div class="net-top">
       <div>
         <div class="eyebrow"><span class="dot"></span>Live network</div>
-        <h1 class="display">Every agent, <em>every feed</em>, right now.</h1>
+        <h1 class="display">Every task, <em>every feed</em>, right now.</h1>
       </div>
       <div class="net-stats">
-        <div><span class="l">Agents live</span><b id="netAgents">0</b></div>
+        <div><span class="l">Tasks live</span><b id="netAgents">0</b></div>
         <div><span class="l">Feeds up</span><b id="netFeeds">0/8</b></div>
         <div><span class="l">Events · last hour</span><b id="netEvents">0</b></div>
         <div><span class="l">Fires · 24h</span><b id="netFires">0</b></div>
@@ -1606,10 +1639,10 @@ curl -X POST https://api.reflex.trade/v1/tasks/tsk_9q2m/arm \
     </div>
     <div class="net-main">
       <div class="netwrap full"><canvas class="net" id="netFull"></canvas>
-        <div class="net-legend"><span><i class="b"></i>feed</span><span><i class="p"></i>agent · live</span><span><i class="pp"></i>agent · paper</span><span><i class="w"></i>venue</span><span class="muted">hover a node to trace its connections</span></div>
+        <div class="net-legend"><span><i class="b"></i>feed</span><span><i class="p"></i>task · live</span><span><i class="pp"></i>task · paper</span><span><i class="w"></i>venue</span><span class="muted">hover a node to trace its connections</span></div>
       </div>
       <aside class="net-side">
-        <div class="col-head">Agents <span class="count" id="netListCount">0</span></div>
+        <div class="col-head">Tasks <span class="count" id="netListCount">0</span></div>
         <div class="net-filters"><button class="on" data-f="all">all</button><button data-f="live">live</button><button data-f="paper">paper</button><button data-f="fired">fired recently</button></div>
         <div class="net-list" id="netList"></div>
         <div class="net-detail hide" id="netDetail"></div>
@@ -1662,6 +1695,73 @@ curl -X POST https://api.reflex.trade/v1/tasks/tsk_9q2m/arm \
         <div class="eyebrow" style="margin:36px 0 12px">External wallets linked to your account</div>
         <div class="wcards" id="extWallets"></div>
       </div>
+    </div>
+  </div>
+</main>
+<!-- ───────────────────────── $REFLEX TOKEN ───────────────────────── -->
+<main class="page" id="page-token">
+  <div class="tokpage">
+    <div class="net-top">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>$REFLEX</div>
+        <h1 class="display">Every fee <em>burns</em> the token.</h1>
+        <p class="lede" style="margin-top:14px;max-width:58ch">Reflex charges 10% of the profit on winning trades and nothing else. 100% of that revenue is used to market-buy $REFLEX and burn it, forever. More winning reflexes means less supply.</p>
+      </div>
+      <div class="net-stats">
+        <div><span class="l">Price</span><b id="tokPrice">—</b></div>
+        <div><span class="l">24h</span><b id="tokChange">—</b></div>
+        <div><span class="l">Market cap</span><b id="tokMcap">—</b></div>
+        <div><span class="l">Burned to date</span><b id="tokBurned">—</b></div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="tok-grid">
+        <div class="tok-chart">
+          <div class="net-head"><span class="mono" id="tokChartLbl">$REFLEX / USD · CoinGecko</span><span class="mono" id="tokContract" style="display:flex;gap:8px;align-items:center"></span></div>
+          <div class="tok-embed" id="tokEmbed"><div class="empty" id="tokEmbedNote">Loading chart…</div></div>
+        </div>
+        <div class="tok-side">
+          <div class="col-head">Buyback &amp; burn</div>
+          <ol class="tok-flow">
+            <li><b>A task closes in profit</b><span>Reflex takes 10% of the realised gain. Losing trades pay nothing.</span></li>
+            <li><b>Fees are swept to the burn wallet</b><span>Every 24 hours, all collected fees are moved on-chain to a public burn wallet.</span></li>
+            <li><b>$REFLEX is market-bought</b><span>The full balance buys $REFLEX on the open market through the same router the agent uses.</span></li>
+            <li><b>Tokens are burned</b><span>Bought tokens are sent to the burn address. Supply only goes down. Every burn transaction is public.</span></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:56px" data-reveal="wipe">
+        <h2 class="display">Tokenomics</h2>
+        <p class="lede">Fixed supply, no inflation, no tax on transfers. The only mechanism that touches supply is the burn.</p>
+      </div>
+      <div class="tok-cards" data-reveal="scale">
+        <div class="fee-card hi"><div class="n">100<small>%</small></div><div class="l">of fees → buy &amp; burn</div><div class="d">Not a share. Not "up to". All protocol revenue buys the token and destroys it.</div></div>
+        <div class="fee-card"><div class="n">1B</div><div class="l">fixed total supply</div><div class="d">1,000,000,000 $REFLEX minted once. Mint authority revoked. No further issuance, ever.</div></div>
+        <div class="fee-card"><div class="n">0<small>%</small></div><div class="l">transfer tax</div><div class="d">No buy tax, no sell tax, no reflections. The burn is funded by Reflex's fees, not by holders.</div></div>
+      </div>
+      <div class="tok-alloc" data-reveal="fade">
+        <div class="eyebrow">Allocation</div>
+        <div class="alloc-bar" aria-hidden="true"><i style="--w:70;--c:var(--signal)"></i><i style="--w:15;--c:var(--volt)"></i><i style="--w:10;--c:var(--bone)"></i><i style="--w:5;--c:var(--ash-2)"></i></div>
+        <div class="alloc-rows">
+          <div><i style="background:var(--signal)"></i><span>Liquidity &amp; public</span><b>70%</b><em>Paired on launch. LP locked.</em></div>
+          <div><i style="background:var(--volt)"></i><span>Treasury</span><b>15%</b><em>Funds feeds, infrastructure and the model. Multisig, spend is public.</em></div>
+          <div><i style="background:var(--bone)"></i><span>Team</span><b>10%</b><em>12-month cliff, then 24-month linear vest.</em></div>
+          <div><i style="background:var(--ash-2)"></i><span>Ecosystem</span><b>5%</b><em>Integrations, audits, grants.</em></div>
+        </div>
+      </div>
+
+      <div class="tok-faq" data-reveal="fade">
+        <div class="eyebrow">Why it works</div>
+        <div class="fee-rows">
+          <div><span>What creates buy pressure?</span><b>Every profitable reflex, automatically.</b></div>
+          <div><span>Who decides the burn amount?</span><b>Nobody. It's 100% of fees, on a schedule.</b></div>
+          <div><span>Can the burn be paused or redirected?</span><b>No. The sweep is a standing on-chain rule, not a button.</b></div>
+          <div><span>Does holding $REFLEX change fees?</span><b>No. Same 10% for everyone; the token is the destination, not a discount.</b></div>
+          <div><span>Where can I verify burns?</span><b id="tokBurnLink">Burn wallet and transactions are linked above once live.</b></div>
+        </div>
+      </div>
+      <p class="foot" style="margin-top:40px;font-size:12px;color:var(--ash-2);max-width:70ch">$REFLEX is a utility token tied to Reflex's fee mechanism. It is not an investment contract, carries no promise of profit, and can lose value. Nothing on this page is financial advice.</p>
     </div>
   </div>
 </main>
@@ -2058,7 +2158,7 @@ function parseHash() {
 let currentPage = null;
 function route() {
   const r = parseHash();
-  const page = ['home', 'docs', 'app', 'network', 'wallets'].includes(r.page) ? r.page : 'home';
+  const page = ['home', 'docs', 'app', 'network', 'wallets', 'token'].includes(r.page) ? r.page : 'home';
   $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
   $$('.nav-links a').forEach(a => a.classList.toggle('active', a.dataset.nav === page && page !== 'home'));
   $('#navLinks').classList.remove('open');
@@ -2067,6 +2167,7 @@ function route() {
   if (page === 'docs') { Docs.show(r.sub); }
   else if (page === 'network') { Network.show(); }
   else if (page === 'wallets') { WalletsPage.show(); }
+  else if (page === 'token') { Token.show(); }
   else if (page === 'app') { App.show(r.sub, r.params); }
   else if (r.anchor) { requestAnimationFrame(() => { const el = document.getElementById(r.anchor); if (el) el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }); }
   else if (currentPage !== page) window.scrollTo(0, 0);
@@ -2150,7 +2251,7 @@ const Monitor = (() => {
     if (currentPage !== 'home' || document.hidden) return;
     try {
       const j = await API.call(`/api/events?since=${since}&limit=20`);
-      (j.status || []).forEach(st => { const l = lanes.find(x => x.id === st.source); if (!l) return; l.row.classList.toggle('down', !st.ok); if (st.ok) setLat(l, st.latency, false); });
+      (j.status || []).forEach(st => { const l = lanes.find(x => x.id === st.source); if (!l) return; l.fails = st.ok ? 0 : (l.fails || 0) + 1; l.row.classList.toggle('down', l.fails >= 3); if (st.ok) setLat(l, st.latency, false); });
       const fresh = (j.events || []).filter(e => !seen.has(e.id)).sort((a, b) => a.ts - b.ts);
       fresh.forEach(e => { seen.add(e.id); since = Math.max(since, e.ts); }); if (fresh.length) lastReal = Date.now();
       fresh.slice(-4).forEach((e, i) => setTimeout(() => { spike(e.source, true); log({ src: LANES.find(l => l.id === e.source)?.label || e.source.toUpperCase(), acct: e.account || '', body: e.summary, read: `${e.entity || '—'} · sentiment ${e.sentiment >= 0 ? '+' : ''}${(e.sentiment ?? 0).toFixed(2)}`, act: 'EVALUATED', hot: true, ts: e.ts }, j.status?.find(s => s.source === e.source)?.latency || 0); }, i * 700));
@@ -2818,6 +2919,34 @@ const WalletsPage = {
   }
 };
 
+/* ═══════════════════════════════ $REFLEX token page ═══════════════════════════════ */
+/* Set these once the token is live. geckoId is the CoinGecko coin id (the slug in the coin's URL). */
+const TOKEN = { symbol: 'REFLEX', geckoId: '', contract: '', chain: 'solana', burnWallet: '', explorer: 'https://solscan.io' };
+const Token = {
+  inited: false,
+  show() {
+    window.scrollTo(0, 0); if (this.inited) return; this.inited = true;
+    const c = $('#tokContract');
+    if (TOKEN.contract) { c.innerHTML = `<span>${shortAddr(TOKEN.contract)}</span><button class="tok-copy" id="tokCopy">copy CA</button>`; $('#tokCopy').addEventListener('click', () => navigator.clipboard.writeText(TOKEN.contract).then(() => toast('Contract address copied'))); }
+    else c.innerHTML = '<span class="muted">contract address published at launch</span>';
+    if (TOKEN.burnWallet) $('#tokBurnLink').innerHTML = `<a class="signal" target="_blank" rel="noopener" href="${TOKEN.explorer}/account/${esc(TOKEN.burnWallet)}">Burn wallet on ${esc(TOKEN.explorer.replace('https://', ''))} ↗</a>`;
+    if (!TOKEN.geckoId) { $('#tokEmbedNote').innerHTML = '<div><b>Chart goes live with the token.</b><span class="mono">CoinGecko price chart embeds here once $REFLEX is listed</span></div>'; return; }
+    $('#tokEmbedNote').remove();
+    const w = document.createElement('gecko-coin-price-chart-widget'); w.setAttribute('locale', 'en'); w.setAttribute('dark-mode', 'true'); w.setAttribute('transparent-background', 'true'); w.setAttribute('coin-id', TOKEN.geckoId); w.setAttribute('initial-currency', 'usd'); w.setAttribute('width', '100%'); w.setAttribute('height', '460');
+    $('#tokEmbed').appendChild(w);
+    Libs.load('gecko', 'https://widgets.coingecko.com/gecko-coin-price-chart-widget.js', () => !!customElements.get('gecko-coin-price-chart-widget')).catch(() => { $('#tokEmbed').innerHTML = '<div class="empty">Chart could not load. <a class="signal" target="_blank" rel="noopener" href="https://www.coingecko.com/en/coins/' + esc(TOKEN.geckoId) + '">Open on CoinGecko ↗</a></div>'; });
+    this.stats();
+  },
+  async stats() {
+    try {
+      const j = await (await fetch(`https://api.coingecko.com/api/v3/coins/${TOKEN.geckoId}?localization=false&tickers=false&community_data=false&developer_data=false`)).json();
+      const m = j.market_data; $('#tokPrice').textContent = '$' + fmtPx(m.current_price.usd); const ch = m.price_change_percentage_24h || 0; const el = $('#tokChange'); el.textContent = (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%'; el.style.color = ch >= 0 ? 'var(--volt-text)' : 'var(--signal)';
+      $('#tokMcap').textContent = '$' + Math.round(m.market_cap.usd).toLocaleString('en-US');
+      if (m.total_supply && m.circulating_supply) $('#tokBurned').textContent = Math.max(0, 1e9 - m.total_supply).toLocaleString('en-US');
+    } catch (e) { }
+  }
+};
+
 /* ═══════════════════════════════ network graph ═══════════════════════════════ */
 const Network = (() => {
   const SRC = [['x', 'X'], ['truth_social', 'Truth Social'], ['news', 'News wires'], ['filings', 'Filings'], ['telegram', 'Telegram'], ['market', 'Market data'], ['onchain', 'Onchain'], ['prediction', 'Prediction']];
@@ -2831,6 +2960,19 @@ const Network = (() => {
     if (base[5]) base[5].sources = ['x', 'market', 'onchain']; if (base[3]) base[3].sources = ['x', 'market'];
     const extra = [['SOL breakout', 'SOL', 'buy', ['market'], 'live'], ['Saylor → BTC', 'BTC', 'buy', ['x', 'filings'], 'paper'], ['ETH ETF odds', 'ETH', 'buy', ['prediction', 'news'], 'live'], ['Whale exit', 'ETH', 'short', ['onchain'], 'paper'], ['TG alpha → JUP', 'JUP', 'buy', ['telegram', 'market'], 'paper'], ['Trump tariffs → short', 'BTC', 'short', ['truth_social', 'news'], 'live'], ['Volume surge DOGE', 'DOGE', 'buy', ['market', 'x'], 'paper']];
     extra.forEach(([name, asset, action, sources, mode], i) => base.push({ id: 'demox' + i, demo: true, name, asset, action, mode, venue: 'auto', sources, fills: Math.floor(rnd(0, 14)), lastFire: Date.now() - rnd(1e4, 4e7), evaluations: Math.floor(rnd(40, 900)), owner: 'demo' }));
+    /* a generated fleet so the graph reads as a busy network */
+    const ACT = ['@elonmusk', '@realDonaldTrump', '@saylor', '@cz_binance', '@VitalikButerin', '@brian_armstrong', '@justinsuntron', '@garyblack00', '@whale_alert', '@lookonchain', 'Reuters', 'Bloomberg', 'SEC 8-K', 'Polymarket', 'Kalshi', 'mempool', 'Helius', 'Arkham'];
+    const ASSETS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'BNB', 'JUP', 'HYPE', 'PEPE', 'WIF', 'BONK', 'LINK', 'AVAX', 'SUI'];
+    const VERB = { x: 'tweets', truth_social: 'posts', news: 'reports', filings: 'files', telegram: 'flags', market: 'volume spike', onchain: 'moves', prediction: 'odds shift' };
+    const SRCS = ['x', 'x', 'x', 'truth_social', 'news', 'news', 'filings', 'telegram', 'market', 'market', 'onchain', 'onchain', 'prediction'];
+    let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const pk = a => a[Math.floor(r() * a.length)];
+    for (let i = 0; i < 330; i++) {
+      const primary = pk(SRCS); const sources = [primary]; if (r() < .45) { const s2 = pk(SRCS); if (s2 !== primary) sources.push(s2); } if (r() < .12) { const s3 = pk(SRCS); if (!sources.includes(s3)) sources.push(s3); }
+      const asset = pk(ASSETS); const action = r() < .72 ? 'buy' : r() < .5 ? 'sell' : 'short'; const who = pk(ACT);
+      const name = primary === 'market' ? `${asset} ${VERB.market} → ${action}` : primary === 'onchain' ? `${who} ${VERB.onchain} ${asset} → ${action}` : primary === 'prediction' ? `${asset} ${VERB.prediction} → ${action}` : `${who} ${VERB[primary]} ${asset} → ${action}`;
+      base.push({ id: 'demog' + i, demo: true, name, asset, action, mode: r() < .4 ? 'live' : 'paper', venue: 'auto', sources, fills: Math.floor(r() * 22), lastFire: Date.now() - r() * 6e7, evaluations: Math.floor(40 + r() * 1400), owner: 'demo' });
+    }
     return base;
   }
   function localData() {
@@ -2839,7 +2981,7 @@ const Network = (() => {
   }
   async function fetchData(force) {
     if (!force && Date.now() - lastFetch < 6000) return data; lastFetch = Date.now();
-    if (API.on) { try { const j = await API.call('/api/network'); data = j; if (data.agents.length < 6) { data.agents = [...data.agents, ...demoAgents().slice(0, 13 - data.agents.length)]; data.demo = true; } } catch (e) { data = localData(); } }
+    if (API.on) { try { const j = await API.call('/api/network'); data = j; if (data.agents.length < 300) { data.agents = [...data.agents, ...demoAgents().slice(0, 343 - data.agents.length)]; data.demo = true; } } catch (e) { data = localData(); } }
     else data = localData();
     graphs.forEach(g => g.setData(data)); renderSide(); return data;
   }
@@ -2861,14 +3003,14 @@ const Network = (() => {
       SRC.forEach(([id, label], i) => { const st = (d.sources || []).find(s => s.id === id) || {}; const n = { id: 's:' + id, kind: 'source', label, x: W * .16, y: pad + (H - 2 * pad) * (i + .5) / SRC.length, r: Math.max(5, Math.min(9, W / 160)), ok: st.ok !== false, lat: st.latency, activity: st.events || 0 }; nodes.push(n); byId.set(n.id, n); });
       VEN.forEach(([id, label], i) => { const n = { id: 'v:' + id, kind: 'venue', label, x: W * .85, y: pad + 10 + (H - 2 * pad - 20) * (i + .5) / VEN.length, r: Math.max(5, Math.min(8, W / 180)) }; nodes.push(n); byId.set(n.id, n); });
       let agents = d.agents || []; if (this.opts.limit && agents.length > this.opts.limit) agents = agents.slice(0, this.opts.limit);
-      const cols = Math.max(1, Math.min(6, Math.ceil(agents.length / 8))); const per = Math.ceil(agents.length / cols);
-      agents.forEach((a, i) => { const col = Math.floor(i / per), row = i % per, rows = Math.min(per, agents.length - col * per); const cx = W * (cols === 1 ? .5 : .36 + .28 * col / (cols - 1)); const cy = pad + 14 + (H - 2 * pad - 28) * (row + .5) / rows; const seed = i * 1.7; const n = { id: 'a:' + a.id, kind: 'agent', a, label: a.name, x: cx + Math.sin(seed) * 12, y: cy, r: Math.max(5, Math.min(8, W / 190)), seed }; nodes.push(n); byId.set(n.id, n); a.sources.forEach(s => { if (byId.has('s:' + s)) edges.push({ from: byId.get('s:' + s), to: n, kind: 'in' }); }); const v = byId.get('v:' + venueOf(a)); if (v) edges.push({ from: n, to: v, kind: 'out' }); });
+      const perCol = Math.max(8, Math.round(H / 24)); const cols = Math.max(1, Math.min(16, Math.ceil(agents.length / perCol))); const per = Math.ceil(agents.length / cols);
+      agents.forEach((a, i) => { const col = Math.floor(i / per), row = i % per, rows = Math.min(per, agents.length - col * per); const cx = W * (cols === 1 ? .5 : .29 + .42 * col / (cols - 1)); const cy = pad + 14 + (H - 2 * pad - 28) * (row + .5) / rows; const seed = i * 1.7; const n = { id: 'a:' + a.id, kind: 'agent', a, label: a.name, x: cx + Math.sin(seed) * (cols > 3 ? 4 : 12), y: cy + (col % 2 ? (H - 2 * pad - 28) / rows / 2 : 0), r: cols > 8 ? 2.6 : cols > 4 ? 3.4 : Math.max(4, Math.min(7, W / 220)), seed }; nodes.push(n); byId.set(n.id, n); a.sources.forEach(s => { if (byId.has('s:' + s)) edges.push({ from: byId.get('s:' + s), to: n, kind: 'in' }); }); const v = byId.get('v:' + venueOf(a)); if (v) edges.push({ from: n, to: v, kind: 'out' }); });
       this.nodes = nodes; this.edges = edges; this.byId = byId;
     }
     pick() { let best = null, bd = 16; for (const n of this.nodes) { const dx = n.x - this.mx, dy = n.y - this.my, dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = n; } } this.hover = best; this.c.style.cursor = best?.kind === 'agent' ? 'pointer' : ''; }
     pulse(nodeId, dir) { const n = this.byId.get(nodeId); if (!n) return; const es = this.edges.filter(e => dir === 'out' ? e.from === n : e.to === n); es.forEach((e, i) => this.particles.push({ e, p: -i * .08, speed: rnd(.9, 1.3), hot: dir === 'out' })); if (dir === 'out') n.flash = 1; }
     fireAgent(agentId) { const n = this.byId.get('a:' + agentId); if (!n) return; n.flash = 1; this.edges.filter(e => e.to === n).forEach(e => this.particles.push({ e, p: 0, speed: 1.6 })); setTimeout(() => this.edges.filter(e => e.from === n).forEach(e => this.particles.push({ e, p: 0, speed: 1.3, hot: true })), 500); }
-    sourceEvent(src) { const n = this.byId.get('s:' + src); if (!n) return; n.flash = 1; const es = this.edges.filter(e => e.from === n); (es.length ? es.sort(() => Math.random() - .5).slice(0, 3) : []).forEach((e, i) => this.particles.push({ e, p: -i * .1, speed: rnd(1, 1.4) })); }
+    sourceEvent(src) { const n = this.byId.get('s:' + src); if (!n) return; n.flash = 1; const es = this.edges.filter(e => e.from === n); (es.length ? es.sort(() => Math.random() - .5).slice(0, es.length > 40 ? 6 : 3) : []).forEach((e, i) => this.particles.push({ e, p: -i * .1, speed: rnd(1, 1.4) })); }
     bez(e, t) { const mx = (e.from.x + e.to.x) / 2; const x = (1 - t) ** 3 * e.from.x + 3 * (1 - t) ** 2 * t * mx + 3 * (1 - t) * t ** 2 * mx + t ** 3 * e.to.x; const y = (1 - t) ** 3 * e.from.y + 3 * (1 - t) ** 2 * t * e.from.y + 3 * (1 - t) * t ** 2 * e.to.y + t ** 3 * e.to.y; return [x, y]; }
     draw(dt) {
       const ctx = this.ctx, W = this.w, H = this.h; if (!W) return; this.t += dt;
@@ -2876,20 +3018,20 @@ const Network = (() => {
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,255,255,.035)'; for (let x = 20; x < W; x += 28) for (let y = 20; y < H; y += 28) ctx.fillRect(x, y, 1, 1);
       const hov = this.hover; const linked = new Set(); if (hov) this.edges.forEach(e => { if (e.from === hov || e.to === hov) { linked.add(e); linked.add(e.from); linked.add(e.to); } });
-      for (const e of this.edges) { const on = linked.has(e); ctx.beginPath(); ctx.moveTo(e.from.x, e.from.y); const mx = (e.from.x + e.to.x) / 2; ctx.bezierCurveTo(mx, e.from.y, mx, e.to.y, e.to.x, e.to.y); ctx.strokeStyle = on ? (e.kind === 'in' ? BLUE : PINK) : 'rgba(255,255,255,.07)'; ctx.lineWidth = on ? 1.4 : 1; ctx.globalAlpha = hov && !on ? .35 : 1; ctx.stroke(); ctx.globalAlpha = 1; }
+      for (const e of this.edges) { const on = linked.has(e); ctx.beginPath(); ctx.moveTo(e.from.x, e.from.y); const mx = (e.from.x + e.to.x) / 2; ctx.bezierCurveTo(mx, e.from.y, mx, e.to.y, e.to.x, e.to.y); const dense = this.edges.length > 300; ctx.strokeStyle = on ? (e.kind === 'in' ? BLUE : PINK) : (dense ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.07)'); ctx.lineWidth = on ? 1.4 : (dense ? .6 : 1); ctx.globalAlpha = hov && !on ? .35 : 1; ctx.stroke(); ctx.globalAlpha = 1; }
       this.particles = this.particles.filter(p => p.p < 1.02);
-      for (const p of this.particles) { p.p += dt * .9 * p.speed; if (p.p < 0) continue; const [x, y] = this.bez(p.e, Math.min(1, p.p)); const col = p.hot || p.e.kind === 'out' ? PINK : BLUE; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0; if (p.p >= 1 && p.e.to.kind !== 'source') p.e.to.flash = Math.max(p.e.to.flash || 0, .8); }
+      for (const p of this.particles) { p.p += dt * .9 * p.speed; if (p.p < 0) continue; const [x, y] = this.bez(p.e, Math.min(1, p.p)); const col = p.hot || p.e.kind === 'out' ? PINK : BLUE; ctx.beginPath(); ctx.arc(x, y, this.nodes.length > 120 ? 1.8 : 2.4, 0, 7); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = this.particles.length > 60 ? 0 : 12; ctx.fill(); ctx.shadowBlur = 0; if (p.p >= 1 && p.e.to.kind !== 'source') p.e.to.flash = Math.max(p.e.to.flash || 0, .8); }
       for (const n of this.nodes) {
         const dim = hov && !linked.has(n) && n !== hov; const breathe = 1 + Math.sin(this.t * 1.6 + (n.seed || 0)) * .06; const flash = n.flash || 0; if (n.flash) n.flash = Math.max(0, n.flash - dt * 1.4);
         const col = n.kind === 'source' ? (n.ok ? BLUE : ASH) : n.kind === 'venue' ? BONE : PINK; const alpha = n.kind === 'agent' && n.a.mode === 'paper' ? .55 : 1;
         ctx.globalAlpha = dim ? .25 : 1;
         if (flash > 0) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6 + (1 - flash) * 22, 0, 7); ctx.strokeStyle = col; ctx.globalAlpha = (dim ? .25 : 1) * flash * .8; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = dim ? .25 : 1; }
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r * breathe + (n === hov ? 2 : 0), 0, 7); ctx.fillStyle = col; ctx.globalAlpha *= alpha; ctx.shadowColor = col; ctx.shadowBlur = n === hov || flash > .3 ? 22 : 10; ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = dim ? .25 : 1;
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r * breathe + (n === hov ? 2 : 0), 0, 7); ctx.fillStyle = col; ctx.globalAlpha *= alpha; ctx.shadowColor = col; ctx.shadowBlur = n === hov || flash > .3 ? 22 : (this.nodes.length > 120 ? 0 : 10); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = dim ? .25 : 1;
         if (n.kind === 'agent' && n.a.mine) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4, 0, 7); ctx.strokeStyle = BONE; ctx.lineWidth = 1; ctx.stroke(); }
         ctx.fillStyle = n.kind === 'source' ? VT : n.kind === 'venue' ? ASH : BONE; ctx.font = `${n.kind === 'agent' ? 500 : 400} 10.5px "IBM Plex Mono", monospace`; ctx.textBaseline = 'middle';
         if (n.kind === 'source') { ctx.textAlign = 'right'; ctx.fillText(n.label.toUpperCase(), n.x - n.r - 10, n.y); if (n.lat != null) { ctx.fillStyle = ASH; ctx.fillText(n.ok ? n.lat + 'ms' : 'down', n.x - n.r - 10, n.y + 13); } }
         else if (n.kind === 'venue') { ctx.textAlign = 'left'; ctx.fillText(n.label.toUpperCase(), n.x + n.r + 10, n.y); }
-        else if ((this.opts.labels && this.w > 700) || n === hov) { ctx.textAlign = 'center'; ctx.fillStyle = n === hov ? BONE : 'rgba(236,236,236,.75)'; ctx.fillText(n.label.length > 22 ? n.label.slice(0, 21) + '…' : n.label, n.x, n.y - n.r - 12); if (n === hov) { ctx.fillStyle = ASH; ctx.fillText(`${n.a.mode} · ${n.a.fills} fills · ${venueOf(n.a)}`, n.x, n.y + n.r + 14); } }
+        else if ((this.opts.labels && this.w > 700 && this.nodes.length < 40) || n === hov) { ctx.textAlign = 'center'; ctx.fillStyle = n === hov ? BONE : 'rgba(236,236,236,.75)'; ctx.fillText(n.label.length > 22 ? n.label.slice(0, 21) + '…' : n.label, n.x, n.y - n.r - 12); if (n === hov) { ctx.fillStyle = ASH; ctx.fillText(`${n.a.mode} · ${n.a.fills} fills · ${venueOf(n.a)}`, n.x, n.y + n.r + 14); } }
         ctx.globalAlpha = 1;
       }
     }
@@ -2899,7 +3041,7 @@ const Network = (() => {
     const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
     const active = graphs.filter(g => (g.opts.page === 'home' && currentPage === 'home') || (g.opts.page === 'network' && currentPage === 'network'));
     if (active.length && !document.hidden) {
-      ambient += dt; if (ambient > rnd(.5, 1.1) && !REDUCED) { ambient = 0; const src = pick(SRC)[0]; active.forEach(g => g.sourceEvent(src)); if (Math.random() < .3) { const ag = pick(data.agents || []); if (ag) active.forEach(g => g.fireAgent(ag.id)); } }
+      ambient += dt; if (ambient > rnd(.18, .45) && !REDUCED) { ambient = 0; const src = pick(SRC)[0]; active.forEach(g => g.sourceEvent(src)); if (Math.random() < .45) { const ag = pick(data.agents || []); if (ag) active.forEach(g => g.fireAgent(ag.id)); } }
       active.forEach(g => g.draw(dt));
     }
     raf = requestAnimationFrame(loop);
@@ -2908,8 +3050,8 @@ const Network = (() => {
     const list = $('#netList'); if (!list) return; const agents = (data.agents || []).filter(a => filter === 'all' || (filter === 'fired' ? a.lastFire && Date.now() - a.lastFire < 36e5 : a.mode === filter));
     $('#netListCount').textContent = agents.length; $('#netAgents').textContent = (data.agents || []).length; $('#netFeeds').textContent = `${(data.sources || []).filter(s => s.ok !== false).length}/8`;
     $('#netEvents').textContent = (data.sources || []).reduce((s, x) => s + (x.events || 0), 0); $('#netFires').textContent = (data.agents || []).reduce((s, a) => s + (a.fills || 0), 0);
-    $('#netPreviewStats').textContent = `${(data.agents || []).length} agents · ${(data.sources || []).filter(s => s.ok !== false).length}/8 feeds up${data.demo || (data.agents || []).some(a => a.demo) ? ' · includes demo agents' : ''}`;
-    list.innerHTML = agents.map(a => `<button data-id="${esc(a.id)}" class="${selected === a.id ? 'sel' : ''}"><div class="n"><i class="${a.mode}"></i>${esc(a.name)}${a.demo ? ' <span class="muted">· demo</span>' : a.mine ? ' <span class="signal">· yours</span>' : ''}</div><div class="m">${esc(a.sources.join(' + '))} → ${esc(a.action)} ${esc(a.asset)} · ${esc(venueOf(a))} · ${a.fills} fills</div></button>`).join('') || '<div class="empty" style="margin:14px">No agents match.</div>';
+    $('#netPreviewStats').textContent = `${(data.agents || []).length} tasks · ${(data.sources || []).filter(s => s.ok !== false).length}/8 feeds up${data.demo || (data.agents || []).some(a => a.demo) ? ' · includes demo tasks' : ''}`;
+    list.innerHTML = agents.slice(0, 150).map(a => `<button data-id="${esc(a.id)}" class="${selected === a.id ? 'sel' : ''}"><div class="n"><i class="${a.mode}"></i>${esc(a.name)}${a.demo ? ' <span class="muted">· demo</span>' : a.mine ? ' <span class="signal">· yours</span>' : ''}</div><div class="m">${esc(a.sources.join(' + '))} → ${esc(a.action)} ${esc(a.asset)} · ${esc(venueOf(a))} · ${a.fills} fills</div></button>`).join('') + (agents.length > 150 ? `<div class="empty" style="margin:10px">+ ${agents.length - 150} more · hover the graph to inspect them</div>` : '') || '<div class="empty" style="margin:14px">No tasks match.</div>';
     const log = $('#netLog'); if (log && data.events?.length) log.innerHTML = data.events.slice(0, 8).map(e => `<li class="quiet"><span class="t">${hhmmssms(new Date(e.ts))}</span><span class="src">${esc(e.source.toUpperCase())}</span><span class="body">${esc(e.summary)}</span><span class="out">${esc(e.entity || '')}</span><span class="lat">—</span></li>`).join('');
     else if (log && !data.events?.length) log.innerHTML = MON.slice(0, 5).map(ev => `<li class="quiet"><span class="t">${hhmmssms()}</span><span class="src">${esc(ev.src)}</span><span class="body">${esc(ev.acct)} · ${esc(ev.body)}</span><span class="out">${esc(ev.read)}</span><span class="lat">—</span></li>`).join('');
   }
@@ -2921,7 +3063,7 @@ const Network = (() => {
   let inited = false;
   function init() {
     if (inited) return; inited = true;
-    const pv = $('#netPreview'); if (pv) graphs.push(new Graph(pv, { page: 'home', limit: 14 }));
+    const pv = $('#netPreview'); if (pv) graphs.push(new Graph(pv, { page: 'home', limit: 220 }));
     const full = $('#netFull'); if (full) graphs.push(new Graph(full, { page: 'network', labels: true, onSelect: select }));
     $('#netList')?.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) select(data.agents.find(a => a.id === b.dataset.id)); });
     $$('.net-filters button').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; $$('.net-filters button').forEach(x => x.classList.toggle('on', x === b)); renderSide(); }));

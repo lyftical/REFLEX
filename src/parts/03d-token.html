@@ -1,0 +1,67 @@
+<!-- ───────────────────────── $REFLEX TOKEN ───────────────────────── -->
+<main class="page" id="page-token">
+  <div class="tokpage">
+    <div class="net-top">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>$REFLEX</div>
+        <h1 class="display">Every fee <em>burns</em> the token.</h1>
+        <p class="lede" style="margin-top:14px;max-width:58ch">Reflex charges 10% of the profit on winning trades and nothing else. 100% of that revenue is used to market-buy $REFLEX and burn it, forever. More winning reflexes means less supply.</p>
+      </div>
+      <div class="net-stats">
+        <div><span class="l">Price</span><b id="tokPrice">—</b></div>
+        <div><span class="l">24h</span><b id="tokChange">—</b></div>
+        <div><span class="l">Market cap</span><b id="tokMcap">—</b></div>
+        <div><span class="l">Burned to date</span><b id="tokBurned">—</b></div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="tok-grid">
+        <div class="tok-chart">
+          <div class="net-head"><span class="mono" id="tokChartLbl">$REFLEX / USD · CoinGecko</span><span class="mono" id="tokContract" style="display:flex;gap:8px;align-items:center"></span></div>
+          <div class="tok-embed" id="tokEmbed"><div class="empty" id="tokEmbedNote">Loading chart…</div></div>
+        </div>
+        <div class="tok-side">
+          <div class="col-head">Buyback &amp; burn</div>
+          <ol class="tok-flow">
+            <li><b>A task closes in profit</b><span>Reflex takes 10% of the realised gain. Losing trades pay nothing.</span></li>
+            <li><b>Fees are swept to the burn wallet</b><span>Every 24 hours, all collected fees are moved on-chain to a public burn wallet.</span></li>
+            <li><b>$REFLEX is market-bought</b><span>The full balance buys $REFLEX on the open market through the same router the agent uses.</span></li>
+            <li><b>Tokens are burned</b><span>Bought tokens are sent to the burn address. Supply only goes down. Every burn transaction is public.</span></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:56px" data-reveal="wipe">
+        <h2 class="display">Tokenomics</h2>
+        <p class="lede">Fixed supply, no inflation, no tax on transfers. The only mechanism that touches supply is the burn.</p>
+      </div>
+      <div class="tok-cards" data-reveal="scale">
+        <div class="fee-card hi"><div class="n">100<small>%</small></div><div class="l">of fees → buy &amp; burn</div><div class="d">Not a share. Not "up to". All protocol revenue buys the token and destroys it.</div></div>
+        <div class="fee-card"><div class="n">1B</div><div class="l">fixed total supply</div><div class="d">1,000,000,000 $REFLEX minted once. Mint authority revoked. No further issuance, ever.</div></div>
+        <div class="fee-card"><div class="n">0<small>%</small></div><div class="l">transfer tax</div><div class="d">No buy tax, no sell tax, no reflections. The burn is funded by Reflex's fees, not by holders.</div></div>
+      </div>
+      <div class="tok-alloc" data-reveal="fade">
+        <div class="eyebrow">Allocation</div>
+        <div class="alloc-bar" aria-hidden="true"><i style="--w:70;--c:var(--signal)"></i><i style="--w:15;--c:var(--volt)"></i><i style="--w:10;--c:var(--bone)"></i><i style="--w:5;--c:var(--ash-2)"></i></div>
+        <div class="alloc-rows">
+          <div><i style="background:var(--signal)"></i><span>Liquidity &amp; public</span><b>70%</b><em>Paired on launch. LP locked.</em></div>
+          <div><i style="background:var(--volt)"></i><span>Treasury</span><b>15%</b><em>Funds feeds, infrastructure and the model. Multisig, spend is public.</em></div>
+          <div><i style="background:var(--bone)"></i><span>Team</span><b>10%</b><em>12-month cliff, then 24-month linear vest.</em></div>
+          <div><i style="background:var(--ash-2)"></i><span>Ecosystem</span><b>5%</b><em>Integrations, audits, grants.</em></div>
+        </div>
+      </div>
+
+      <div class="tok-faq" data-reveal="fade">
+        <div class="eyebrow">Why it works</div>
+        <div class="fee-rows">
+          <div><span>What creates buy pressure?</span><b>Every profitable reflex, automatically.</b></div>
+          <div><span>Who decides the burn amount?</span><b>Nobody. It's 100% of fees, on a schedule.</b></div>
+          <div><span>Can the burn be paused or redirected?</span><b>No. The sweep is a standing on-chain rule, not a button.</b></div>
+          <div><span>Does holding $REFLEX change fees?</span><b>No. Same 10% for everyone; the token is the destination, not a discount.</b></div>
+          <div><span>Where can I verify burns?</span><b id="tokBurnLink">Burn wallet and transactions are linked above once live.</b></div>
+        </div>
+      </div>
+      <p class="foot" style="margin-top:40px;font-size:12px;color:var(--ash-2);max-width:70ch">$REFLEX is a utility token tied to Reflex's fee mechanism. It is not an investment contract, carries no promise of profit, and can lose value. Nothing on this page is financial advice.</p>
+    </div>
+  </div>
+</main>
