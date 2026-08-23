@@ -1,21 +1,32 @@
-MIT License
+REFLEX SOURCE-AVAILABLE LICENSE
+Copyright (c) 2026 Reflex. All rights reserved.
 
-Copyright (c) 2026 Reflex contributors
+This source code is published for transparency only, so that anyone can read
+and audit what the Reflex website and backend do.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. PERMITTED
+   You may view and read this code, and you may discuss, quote short excerpts
+   of, or report on it for the purpose of security review, criticism or
+   commentary.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. NOT PERMITTED
+   Except as stated in section 1, no rights are granted. Without prior written
+   permission from the copyright holder you may not:
+   - use, run, deploy, or host this code or any part of it, in whole or in
+     part, for any purpose, commercial or non-commercial;
+   - copy, reproduce, modify, translate, adapt or create derivative works of it;
+   - distribute, sublicense, sell, or otherwise make it available to others;
+   - use it, or any part of it, to train or fine-tune machine-learning models;
+   - use the Reflex name, logo or artwork.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. NO WARRANTY
+   The code is provided "as is", without warranty of any kind, express or
+   implied. In no event shall the copyright holder be liable for any claim,
+   damages or other liability arising from it.
+
+4. RESERVATION OF RIGHTS
+   All rights not expressly granted above are reserved. Viewing this code does
+   not grant you any licence, express or implied, under any patent, trademark
+   or copyright.
+
+Contact the copyright holder for any other permission.

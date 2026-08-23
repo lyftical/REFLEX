@@ -11,7 +11,7 @@
     "tweetnacl": "^1.0.3"
   },
   "description": "Autonomous event-driven trading agent: IF something happens online, THEN execute the trade.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "node dev.js",
     "build": "python3 src/build.py"

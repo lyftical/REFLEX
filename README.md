@@ -35,9 +35,8 @@ npm run dev        # http://localhost:3000
 
 ## Notes
 
-- Live-mode fills are recorded as *would execute* — this repository does not contain an execution adapter that signs real orders.
 - Trading digital assets involves substantial risk. Reflex executes instructions you define; nothing here is investment advice.
 
 ## License
 
-MIT — see `LICENSE`.
+All rights reserved. This code is published so it can be read and audited; it may not be used, copied, modified, deployed or redistributed. See `LICENSE`.

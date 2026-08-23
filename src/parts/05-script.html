@@ -108,12 +108,12 @@ const Auth = {
 
 /* ═══════════════════════════════ data ═══════════════════════════════ */
 const HERO = [
-  ['Donald Trump posts about Bitcoin', 'buy $10,000 of BTC'],
-  ['Elon Musk posts positively about DOGE', 'buy DOGE'],
-  ['a public company discloses a Bitcoin purchase', 'buy BTC'],
-  ['@account mentions a token and 5‑minute volume jumps 30%', 'execute the trade'],
-  ['breaking news turns negative on an asset', 'sell, or open a short'],
-  ['three signals fire inside the same minute', 'size up the position']
+  ['Donald Trump posts about Bitcoin on Truth Social', 'buy $10,000 of BTC'],
+  ['Elon Musk tweets about DOGE', 'buy $5,000 of DOGE'],
+  ['MicroStrategy files an 8-K disclosing a Bitcoin purchase', 'buy $25,000 of BTC'],
+  ['Reuters reports an exchange has halted withdrawals', 'sell all ETH'],
+  ['a wallet moves 10,000 BTC onto an exchange', 'short BTC 2×'],
+  ['Polymarket odds on ETF approval jump 15 points', 'buy $20,000 of ETH']
 ];
 const RULES = [
   { title: 'Trump → BTC', text: 'If Donald Trump posts about Bitcoin, buy $10,000 of BTC', when: ['source <span class="v">truth_social</span> · account <span class="v">@realDonaldTrump</span>', 'about <span class="v">BTC</span> · sentiment <span class="v">any</span>'], then: '<span class="hl">buy</span> <span class="v">BTC</span> · 10,000 USD · venue auto' },
