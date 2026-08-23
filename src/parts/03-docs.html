@@ -1,0 +1,381 @@
+<!-- ───────────────────────── DOCS ───────────────────────── -->
+<main class="page" id="page-docs">
+  <div class="docs">
+    <button class="btn btn-secondary btn-sm docs-toc-btn" id="docsTocBtn">Contents</button>
+    <aside class="docs-side" id="docsSide" aria-label="Documentation contents">
+      <div class="grp"><h5>Getting started</h5>
+        <a href="#/docs/overview">Overview</a>
+        <a href="#/docs/quickstart">Quickstart</a>
+        <a href="#/docs/modes">Paper vs live</a>
+      </div>
+      <div class="grp"><h5>Concepts</h5>
+        <a href="#/docs/tasks">Tasks</a>
+        <a href="#/docs/triggers">Triggers</a>
+        <a href="#/docs/composition">Combining conditions</a>
+        <a href="#/docs/actions">Actions</a>
+        <a href="#/docs/context">Context engine</a>
+        <a href="#/docs/limits">Limits &amp; risk controls</a>
+      </div>
+      <div class="grp"><h5>Reference</h5>
+        <a href="#/docs/sources">Sources</a>
+        <a href="#/docs/spec">Task spec</a>
+        <a href="#/docs/api">REST API</a>
+        <a href="#/docs/webhooks">Webhooks</a>
+        <a href="#/docs/engine">Engine protocol</a>
+      </div>
+      <div class="grp"><h5>Wallets &amp; security</h5>
+        <a href="#/docs/wallets">Connecting a wallet</a>
+        <a href="#/docs/session-keys">Session keys</a>
+        <a href="#/docs/venues">Venues</a>
+        <a href="#/docs/security">Security model</a>
+      </div>
+      <div class="grp"><h5>More</h5>
+        <a href="#/docs/examples">Examples</a>
+        <a href="#/docs/risk">Risk disclosure</a>
+      </div>
+    </aside>
+
+    <div class="docs-main">
+      <h1>Documentation</h1>
+      <p class="lede">Everything you need to write, test and run a task. Start with the quickstart if you just want to see a reflex fire.</p>
+
+      <section class="doc" id="doc-overview">
+        <h2>Overview</h2>
+        <p>Reflex is an autonomous agent that turns live information into trades. You describe an event and an action; the agent watches for the event continuously and executes the action the moment the event occurs.</p>
+        <p>The whole product reduces to one sentence: <b>IF something happens, THEN execute an action.</b> The work is in making "something happens" mean what you meant. A post that <em>mentions</em> an asset is not the same as a post that <em>endorses</em> it; an analyst expecting a purchase is not a purchase. Reflex reads every event in full and scores it before your conditions are evaluated.</p>
+        <h3>What it is not</h3>
+        <ul>
+          <li>Not a signal service. Reflex doesn't decide what to trade; you do, in advance.</li>
+          <li>Not custodial. It holds a scoped permission to trade, never your funds.</li>
+          <li>Not a keyword matcher. Every source is read by a language model with the event's surrounding context.</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="doc-quickstart">
+        <h2>Quickstart</h2>
+        <p>Five minutes from nothing to an armed task. You can do all of this in paper mode without a wallet.</p>
+        <ol>
+          <li><b>Open the app.</b> Go to <a href="#/app" class="signal">Launch app</a>. You start in paper mode; a simulated execution layer fills your orders against live prices.</li>
+          <li><b>Write the rule in plain English.</b> For example: <code>If Donald Trump posts about Bitcoin, buy $10,000 of BTC</code>. Press <kbd>⌘</kbd><kbd>↵</kbd> or click <b>Parse</b>.</li>
+          <li><b>Review the compiled task.</b> Reflex shows the source, the account it resolved, the entity, the sentiment requirement and the action. If something is wrong, edit the text and parse again, or adjust the fields directly.</li>
+          <li><b>Set limits.</b> Max size, fills per day and cooldown default to conservative values. Change them if you need to.</li>
+          <li><b>Arm it.</b> The task goes live immediately. You'll see it in the list with a red dot, and every event the agent evaluates against it appears in the feed.</li>
+        </ol>
+        <div class="note">To execute real trades, connect a wallet from the top bar and switch the task to live. Paper tasks and live tasks can run side by side.</div>
+      </section>
+
+      <section class="doc" id="doc-modes">
+        <h2>Paper vs live</h2>
+        <p><b>Paper</b> tasks see the same event stream as live tasks and run through the same context engine and condition checks. When a paper task fires, the execution layer records a simulated fill at the current mid-price plus modelled slippage for the size. Positions and P&amp;L are tracked so you can judge a strategy before it touches capital.</p>
+        <p><b>Live</b> tasks sign real orders with your session key and route them to the configured venue. A live task requires a connected wallet with a valid session key (or a trade-only exchange API key) and sufficient balance for the action's size.</p>
+        <p>Switch a task between modes from its menu. Switching to live re-validates limits against your account's global caps.</p>
+      </section>
+
+      <section class="doc" id="doc-tasks">
+        <h2>Tasks</h2>
+        <p>A task has four parts: a <b>name</b>, one or more <b>conditions</b> (<code>when</code>), an <b>action</b> (<code>then</code>), and <b>limits</b>. Tasks are written in plain English in the app and compiled into the spec below; you can also write the spec directly or submit it through the API.</p>
+        <pre><span class="lbl">yaml</span><span class="k">name:</span> <span class="s">Trump → BTC</span>
+<span class="k">when:</span>
+  <span class="k">- source:</span> <span class="s">truth_social</span>
+    <span class="k">account:</span> <span class="s">"@realDonaldTrump"</span>
+    <span class="k">about:</span> <span class="s">BTC</span>
+    <span class="k">sentiment:</span> <span class="s">any</span>
+<span class="k">then:</span>
+  <span class="k">type:</span> <span class="r">buy</span>
+  <span class="k">asset:</span> <span class="s">BTC</span>
+  <span class="k">size:</span> <span class="s">10000 USD</span>
+  <span class="k">venue:</span> <span class="s">auto</span>
+<span class="k">limits:</span>
+  <span class="k">fills_per_day:</span> <span class="s">1</span>
+  <span class="k">cooldown:</span> <span class="s">6h</span>
+  <span class="k">max_slippage:</span> <span class="s">0.5%</span></pre>
+        <h3>Lifecycle</h3>
+        <div class="states"><span>draft</span><i>→</i><span class="on">armed</span><i>→</i><span>triggered</span><i>→</i><span>executing</span><i>→</i><span>filled</span><i>→</i><span>cooldown</span><i>→</i><span class="on">armed</span></div>
+        <p>A task can be <b>paused</b> from any state and resumes to <code>armed</code>. A failed execution (insufficient balance, venue rejection, slippage exceeded) moves the task to <code>error</code> and notifies you; it does not retry on its own. The kill switch moves every task to <code>paused</code> in a single operation.</p>
+      </section>
+
+      <section class="doc" id="doc-triggers">
+        <h2>Triggers</h2>
+        <p>A trigger is one condition on one source. Fields differ by source; the ones below are the most used.</p>
+        <h3>Social (X, Truth Social, Telegram, Discord)</h3>
+        <table class="table">
+          <tbody>
+            <tr><td>account</td><td>Handle or channel to watch. Well-known people resolve automatically ("Elon Musk" → <code>@elonmusk</code>).</td></tr>
+            <tr><td>about</td><td>Asset or topic the post must concern. Resolved by the context engine, not string match: "doge", "dogecoin" and "the dog coin" all resolve to <code>DOGE</code>.</td></tr>
+            <tr><td>sentiment</td><td><code>positive</code>, <code>negative</code> or <code>any</code>. Threshold defaults to ±0.35 on a −1..1 scale; set <code>min_sentiment</code> to override.</td></tr>
+            <tr><td>novelty</td><td><code>new</code> (default) ignores re-posts and restatements of an already-known position; <code>any</code> fires on every post.</td></tr>
+          </tbody>
+        </table>
+        <h3>News &amp; filings</h3>
+        <table class="table">
+          <tbody>
+            <tr><td>event</td><td><code>breaking</code>, <code>corporate_purchase</code>, <code>corporate_sale</code>, <code>listing</code>, <code>delisting</code>, <code>hack</code>, <code>regulatory</code>, <code>earnings</code>, <code>any</code>.</td></tr>
+            <tr><td>about</td><td>Affected asset, resolved from the body, not the headline alone.</td></tr>
+            <tr><td>min_tier</td><td>Minimum source tier (1 = wire services and primary filings, 3 = aggregators). Default 2.</td></tr>
+            <tr><td>confirmed</td><td>Require a primary source (filing, official statement) rather than reporting about one. Default <code>true</code> for <code>corporate_purchase</code>.</td></tr>
+          </tbody>
+        </table>
+        <h3>Market</h3>
+        <table class="table">
+          <tbody>
+            <tr><td>metric</td><td><code>price</code>, <code>volume</code>, <code>open_interest</code>, <code>funding</code>, <code>liquidations</code>.</td></tr>
+            <tr><td>change</td><td>Signed percentage, e.g. <code>+30%</code>, <code>-5%</code>. Evaluated over <code>window</code>.</td></tr>
+            <tr><td>window</td><td><code>1m</code>, <code>5m</code>, <code>15m</code>, <code>1h</code>, <code>24h</code>.</td></tr>
+            <tr><td>venue</td><td>Restrict to one venue's data, or <code>aggregate</code> (default).</td></tr>
+          </tbody>
+        </table>
+        <h3>Onchain</h3>
+        <table class="table">
+          <tbody>
+            <tr><td>chain</td><td><code>solana</code>, <code>ethereum</code>, <code>base</code>, <code>bsc</code>.</td></tr>
+            <tr><td>event</td><td><code>transfer</code>, <code>swap</code>, <code>deploy</code>, <code>mint</code>, <code>liquidity_add</code>, <code>liquidity_remove</code>.</td></tr>
+            <tr><td>wallet</td><td>Address or watchlist name. Labels for known entities (exchanges, funds, bridges) are applied automatically.</td></tr>
+            <tr><td>min_usd</td><td>Minimum notional value for the event to count.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc" id="doc-composition">
+        <h2>Combining conditions</h2>
+        <p>Conditions are combined with <code>all</code>, <code>any</code> and an optional <code>within</code> window. When <code>within</code> is set, the conditions must each have fired inside that window for the task to trigger; the window starts at the first condition to fire.</p>
+        <pre><span class="lbl">yaml</span><span class="k">when:</span>
+  <span class="k">all:</span>
+    <span class="k">- source:</span> <span class="s">x</span>
+      <span class="k">account:</span> <span class="s">"@watched_account"</span>
+      <span class="k">about:</span> <span class="s">$TOKEN</span>
+    <span class="k">- source:</span> <span class="s">market</span>
+      <span class="k">metric:</span> <span class="s">volume</span>
+      <span class="k">change:</span> <span class="s">+30%</span>
+      <span class="k">window:</span> <span class="s">5m</span>
+  <span class="k">within:</span> <span class="s">5m</span></pre>
+        <p>Use <code>scale_by_signals</code> in the action to size a position by how many <code>any</code> conditions fired at once. With three conditions and <code>size: 2000 USD</code>, two signals firing in the window executes $4,000, three executes $6,000, capped by the task's <code>max_size</code>.</p>
+      </section>
+
+      <section class="doc" id="doc-actions">
+        <h2>Actions</h2>
+        <table class="table">
+          <tbody>
+            <tr><td>buy / sell</td><td>Spot market order via the best available DEX or your exchange account. <code>sell</code> with no quantity sells the position the task opened; <code>sell: 40%</code> sells a fraction of your holding.</td></tr>
+            <tr><td>long / short</td><td>Perpetual position on Hyperliquid. Accepts <code>leverage</code> (default 1×, max 10×) and optional <code>take_profit</code> and <code>stop_loss</code> as percentages.</td></tr>
+            <tr><td>close</td><td>Close the position this task, or a named task, opened.</td></tr>
+            <tr><td>notify</td><td>No trade. Sends the enriched event to your webhook, Telegram or email. Useful for testing a condition before adding an action.</td></tr>
+          </tbody>
+        </table>
+        <h3>Sizing</h3>
+        <p>Size is a fixed notional (<code>10000 USD</code>), a quantity (<code>0.25 BTC</code>), or a fraction of available balance (<code>5%</code>). The context engine exposes a <code>confidence</code> score per event; set <code>size_by_confidence: true</code> to scale linearly between <code>min_size</code> and <code>size</code>.</p>
+        <h3>Routing</h3>
+        <p><code>venue: auto</code> quotes every venue you've connected and takes the best expected fill net of fees and modelled price impact. Name a venue to force it. Orders that would exceed <code>max_slippage</code> are not sent; the task records a <code>skipped</code> event instead.</p>
+      </section>
+
+      <section class="doc" id="doc-context">
+        <h2>Context engine</h2>
+        <p>Every event passes through a language model before any condition is checked. The model produces a small structured record that your conditions are evaluated against:</p>
+        <pre><span class="lbl">json</span>{
+  <span class="k">"entities"</span>: [{ <span class="k">"symbol"</span>: <span class="s">"BTC"</span>, <span class="k">"role"</span>: <span class="s">"subject"</span> }],
+  <span class="k">"stance"</span>: <span class="s">"endorsing"</span>,        <span class="c">// endorsing · dismissive · neutral · reporting</span>
+  <span class="k">"sentiment"</span>: <span class="s">0.71</span>,            <span class="c">// −1 .. 1 toward the subject entity</span>
+  <span class="k">"event_type"</span>: <span class="s">"statement"</span>,    <span class="c">// statement · corporate_purchase · speculation …</span>
+  <span class="k">"novelty"</span>: <span class="s">"new"</span>,             <span class="c">// new · repeat · update</span>
+  <span class="k">"credibility"</span>: <span class="s">0.93</span>,          <span class="c">// source tier × author reliability</span>
+  <span class="k">"confidence"</span>: <span class="s">0.88</span>            <span class="c">// the model's certainty in this record</span>
+}</pre>
+        <h3>What doesn't fire</h3>
+        <ul>
+          <li>A <b>dismissive or sarcastic</b> mention does not satisfy <code>sentiment: positive</code>.</li>
+          <li><b>Speculation</b> about a corporate purchase does not satisfy <code>event: corporate_purchase</code> unless <code>confirmed: false</code>.</li>
+          <li>A <b>repeat</b> of a known position (re-posts, quote-posts of old news) does not fire unless <code>novelty: any</code>.</li>
+          <li>Events below the task's <code>min_confidence</code> (default 0.6) are logged as <code>below threshold</code> and skipped.</li>
+        </ul>
+        <p>Latency for this stage is ~180 ms at the median. It is the single largest component of end-to-end time and the one that makes the rest worth doing.</p>
+      </section>
+
+      <section class="doc" id="doc-limits">
+        <h2>Limits &amp; risk controls</h2>
+        <table class="table">
+          <tbody>
+            <tr><td>max_size</td><td>Largest notional a single fill may have, in USD. Task-level.</td></tr>
+            <tr><td>fills_per_day</td><td>How many times the task may execute in a rolling 24 h. Default 1.</td></tr>
+            <tr><td>cooldown</td><td>Minimum time between executions of the same task. Default 6h.</td></tr>
+            <tr><td>max_slippage</td><td>Reject the order if the quoted price is worse than mid by more than this. Default 0.5%.</td></tr>
+            <tr><td>daily_loss_limit</td><td>Account-level. When realised + unrealised losses for the day cross it, every task is paused.</td></tr>
+            <tr><td>session_cap</td><td>Wallet-level. The total the session key may spend before it expires. Enforced on-chain, not by Reflex.</td></tr>
+          </tbody>
+        </table>
+        <div class="note">The kill switch in the app pauses every task and revokes the active session key. It is one tap, it is never behind a confirmation dialog, and it cannot be disabled by a task.</div>
+      </section>
+
+      <section class="doc" id="doc-sources">
+        <h2>Sources</h2>
+        <table class="table">
+          <thead><tr><th>id</th><th>Coverage</th><th class="lat">Publish latency</th></tr></thead>
+          <tbody>
+            <tr><td>x</td><td>Posts, replies, quotes from watched accounts and topic streams. Images and linked articles are read.</td><td class="lat">~1 s</td></tr>
+            <tr><td>truth_social</td><td>Posts and re-posts from watched accounts.</td><td class="lat">~2 s</td></tr>
+            <tr><td>news</td><td>Reuters, Bloomberg, AP, CoinDesk, The Block and 40+ outlets, tiered 1–3.</td><td class="lat">~3 s</td></tr>
+            <tr><td>filings</td><td>SEC EDGAR 8-K, 10-Q, 13F; company press releases.</td><td class="lat">~5 s</td></tr>
+            <tr><td>telegram</td><td>Channels you add (public or via bot invite).</td><td class="lat">~1 s</td></tr>
+            <tr><td>discord</td><td>Servers and channels you add via bot invite.</td><td class="lat">~1 s</td></tr>
+            <tr><td>market</td><td>Price, volume, OI, funding, liquidations from Binance, Bybit, OKX, Hyperliquid, Jupiter, Uniswap.</td><td class="lat">&lt;100 ms</td></tr>
+            <tr><td>onchain</td><td>Solana, Ethereum, Base, BSC. Labelled addresses for exchanges, funds, bridges and known traders.</td><td class="lat">~400 ms</td></tr>
+            <tr><td>prediction</td><td>Polymarket and Kalshi odds changes.</td><td class="lat">~2 s</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc" id="doc-spec">
+        <h2>Task spec</h2>
+        <p>The canonical form of a task. The app compiles English into this; the API accepts it as JSON or YAML.</p>
+        <pre><span class="lbl">json</span>{
+  <span class="k">"name"</span>: <span class="s">"Watched account + volume → buy"</span>,
+  <span class="k">"mode"</span>: <span class="s">"paper"</span>,
+  <span class="k">"when"</span>: {
+    <span class="k">"all"</span>: [
+      { <span class="k">"source"</span>: <span class="s">"x"</span>, <span class="k">"account"</span>: <span class="s">"@watched_account"</span>, <span class="k">"about"</span>: <span class="s">"$TOKEN"</span>, <span class="k">"sentiment"</span>: <span class="s">"any"</span> },
+      { <span class="k">"source"</span>: <span class="s">"market"</span>, <span class="k">"metric"</span>: <span class="s">"volume"</span>, <span class="k">"change"</span>: <span class="s">"+30%"</span>, <span class="k">"window"</span>: <span class="s">"5m"</span> }
+    ],
+    <span class="k">"within"</span>: <span class="s">"5m"</span>
+  },
+  <span class="k">"then"</span>: { <span class="k">"type"</span>: <span class="r">"buy"</span>, <span class="k">"asset"</span>: <span class="s">"$TOKEN"</span>, <span class="k">"size"</span>: { <span class="k">"usd"</span>: <span class="s">3000</span> }, <span class="k">"venue"</span>: <span class="s">"jupiter"</span> },
+  <span class="k">"limits"</span>: { <span class="k">"max_size"</span>: <span class="s">5000</span>, <span class="k">"fills_per_day"</span>: <span class="s">2</span>, <span class="k">"cooldown"</span>: <span class="s">"2h"</span>, <span class="k">"max_slippage"</span>: <span class="s">"1%"</span> }
+}</pre>
+      </section>
+
+      <section class="doc" id="doc-api">
+        <h2>REST API</h2>
+        <p>Base URL <code>https://api.reflex.trade/v1</code>. Authenticate with <code>Authorization: Bearer rfx_…</code>. Keys are created in Settings and are scoped to an account; they can never withdraw.</p>
+        <table class="table">
+          <tbody>
+            <tr><td>POST /tasks</td><td>Create a task from a spec, or from <code>{"text": "If …, then …"}</code> to have it compiled. Returns the task with <code>state: draft</code>.</td></tr>
+            <tr><td>GET /tasks</td><td>List tasks. Filter with <code>?state=armed</code>.</td></tr>
+            <tr><td>GET /tasks/:id</td><td>One task with its last 50 evaluations.</td></tr>
+            <tr><td>POST /tasks/:id/arm</td><td>Arm a draft or paused task. Validates limits and balance.</td></tr>
+            <tr><td>POST /tasks/:id/pause</td><td>Pause without deleting.</td></tr>
+            <tr><td>DELETE /tasks/:id</td><td>Delete. Open positions are left as they are.</td></tr>
+            <tr><td>GET /events</td><td>Enriched events the engine evaluated. <code>?task=</code> to filter, <code>?since=</code> for an ISO timestamp.</td></tr>
+            <tr><td>GET /fills</td><td>Executed orders with venue, price, slippage and latency.</td></tr>
+            <tr><td>POST /kill</td><td>Pause every task and revoke the session key.</td></tr>
+          </tbody>
+        </table>
+        <pre><span class="lbl">bash</span><span class="c"># create from plain English</span>
+curl -X POST https://api.reflex.trade/v1/tasks \
+  -H <span class="s">"Authorization: Bearer $REFLEX_KEY"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"text":"If Elon Musk posts positively about DOGE, buy $2,000 of DOGE","mode":"live"}'</span>
+
+<span class="c"># arm it</span>
+curl -X POST https://api.reflex.trade/v1/tasks/tsk_9q2m/arm \
+  -H <span class="s">"Authorization: Bearer $REFLEX_KEY"</span></pre>
+      </section>
+
+      <section class="doc" id="doc-webhooks">
+        <h2>Webhooks</h2>
+        <p>Register a URL in Settings to receive a POST for each of the events below. Payloads are signed with <code>X-Reflex-Signature</code> (HMAC-SHA256 over the raw body using your webhook secret).</p>
+        <table class="table">
+          <tbody>
+            <tr><td>task.triggered</td><td>Conditions satisfied; includes the enriched event and the planned action.</td></tr>
+            <tr><td>fill.executed</td><td>Order filled; includes venue, price, quantity, slippage, latency and the transaction hash or exchange order id.</td></tr>
+            <tr><td>task.skipped</td><td>Triggered but not executed: below confidence, slippage exceeded, limit reached.</td></tr>
+            <tr><td>task.error</td><td>Execution failed. The task is now in <code>error</code>.</td></tr>
+            <tr><td>source.degraded</td><td>A source the task depends on is delayed or disconnected.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc" id="doc-engine">
+        <h2>Engine protocol</h2>
+        <p>The app can connect directly to an engine over WebSocket. In Settings, set <b>Engine endpoint</b> to a <code>wss://</code> URL and the app will stream that engine's events and fills instead of the paper simulator. This is how self-hosted and Desk deployments are wired up.</p>
+        <p>Messages are JSON objects with a <code>type</code> field:</p>
+        <pre><span class="lbl">json</span><span class="c">// engine → app</span>
+{ <span class="k">"type"</span>: <span class="s">"event"</span>, <span class="k">"ts"</span>: <span class="s">"2026-08-22T10:42:07.311Z"</span>, <span class="k">"source"</span>: <span class="s">"x"</span>, <span class="k">"account"</span>: <span class="s">"@elonmusk"</span>,
+  <span class="k">"summary"</span>: <span class="s">"post references DOGE"</span>, <span class="k">"entity"</span>: <span class="s">"DOGE"</span>, <span class="k">"sentiment"</span>: <span class="s">0.86</span>, <span class="k">"event_type"</span>: <span class="s">"statement"</span>, <span class="k">"confidence"</span>: <span class="s">0.9</span> }
+{ <span class="k">"type"</span>: <span class="s">"fill"</span>, <span class="k">"task"</span>: <span class="s">"tsk_9q2m"</span>, <span class="k">"side"</span>: <span class="s">"buy"</span>, <span class="k">"asset"</span>: <span class="s">"DOGE"</span>, <span class="k">"qty"</span>: <span class="s">48200</span>, <span class="k">"price"</span>: <span class="s">0.0831</span>, <span class="k">"venue"</span>: <span class="s">"jupiter"</span>, <span class="k">"latency_ms"</span>: <span class="s">291</span> }
+{ <span class="k">"type"</span>: <span class="s">"status"</span>, <span class="k">"sources"</span>: { <span class="k">"x"</span>: <span class="s">"ok"</span>, <span class="k">"news"</span>: <span class="s">"degraded"</span> } }
+
+<span class="c">// app → engine</span>
+{ <span class="k">"type"</span>: <span class="s">"subscribe"</span>, <span class="k">"tasks"</span>: [ <span class="c">…task specs…</span> ] }
+{ <span class="k">"type"</span>: <span class="s">"kill"</span> }</pre>
+        <p>Events that match an armed task in the app are marked in the feed whether or not the engine reported a fill; fills reported by the engine are recorded in Activity and positions.</p>
+      </section>
+
+      <section class="doc" id="doc-wallets">
+        <h2>Connecting a wallet</h2>
+        <p>Click <b>Connect wallet</b> in the top bar. Reflex discovers every injected wallet in your browser (via EIP-6963 on EVM, and the Phantom / Solana wallet standard) and lists them. Pick one and approve the connection request in the wallet.</p>
+        <ul>
+          <li><b>EVM</b> — MetaMask, Rabby, Coinbase Wallet and any EIP-6963 provider. Mainnet, Base and Arbitrum are supported for execution.</li>
+          <li><b>Solana</b> — Phantom, Backpack, Solflare.</li>
+        </ul>
+        <p>Connecting a wallet does not grant any trading permission. That happens in the next step.</p>
+      </section>
+
+      <section class="doc" id="doc-session-keys">
+        <h2>Session keys</h2>
+        <p>When you switch a task to live, Reflex asks your wallet to authorise a <b>session key</b>: a separate signing key that may only submit swap and perp orders from your address, up to a spend cap, until an expiry you choose. On EVM this is a scoped permission on a smart account; on Solana it is a delegate authority on a program-derived account that holds only the balance you move into it.</p>
+        <ul>
+          <li>The key cannot transfer funds to any address other than a venue contract.</li>
+          <li>The cap and expiry are enforced by the chain, not by Reflex.</li>
+          <li>Revoke at any time from Settings or with the kill switch. Revocation is immediate.</li>
+        </ul>
+        <p>For exchange accounts, create an API key with <b>trade permission only</b> and withdrawals disabled. Reflex rejects keys that have withdrawal enabled.</p>
+      </section>
+
+      <section class="doc" id="doc-venues">
+        <h2>Venues</h2>
+        <table class="table">
+          <tbody>
+            <tr><td>jupiter</td><td>Solana spot via Jupiter aggregation. Default for Solana assets.</td></tr>
+            <tr><td>oneinch</td><td>EVM spot via 1inch on Ethereum, Base, Arbitrum.</td></tr>
+            <tr><td>uniswap</td><td>EVM spot via Uniswap v3/v4 directly, when you want to pin the pool.</td></tr>
+            <tr><td>hyperliquid</td><td>Perpetuals. Required for <code>short</code> and leveraged <code>long</code>.</td></tr>
+            <tr><td>binance · bybit · okx</td><td>Spot and perps through your exchange API key.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc" id="doc-security">
+        <h2>Security model</h2>
+        <ul>
+          <li><b>Custody.</b> Reflex never holds private keys or funds. Session keys are generated in your wallet and scoped on-chain.</li>
+          <li><b>Least permission.</b> Every permission the agent holds is the minimum needed to place the trades you've defined: trade-only, capped, expiring.</li>
+          <li><b>No silent retries.</b> A failed execution stops the task and tells you. It never re-sizes or re-routes without a rule that says so.</li>
+          <li><b>Determinism.</b> The condition check is pure; given the same enriched event and task state, it produces the same decision. Every decision is logged with the record it was made on.</li>
+          <li><b>Kill switch.</b> One tap pauses all tasks and revokes the session key, in that order.</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="doc-examples">
+        <h2>Examples</h2>
+        <h3>Trump mentions Bitcoin → buy $10,000 BTC</h3>
+        <pre><span class="k">when:</span> <span class="s">source truth_social · account @realDonaldTrump · about BTC · sentiment any</span>
+<span class="k">then:</span> <span class="r">buy</span> <span class="s">BTC · 10000 USD · venue auto</span>
+<span class="k">limits:</span> <span class="s">fills_per_day 1 · cooldown 6h</span></pre>
+        <h3>Musk positive on DOGE → buy DOGE</h3>
+        <pre><span class="k">when:</span> <span class="s">source x · account @elonmusk · about DOGE · sentiment positive (≥ 0.35)</span>
+<span class="k">then:</span> <span class="r">buy</span> <span class="s">DOGE · 2000 USD · venue jupiter</span>
+<span class="k">limits:</span> <span class="s">fills_per_day 2 · cooldown 1h</span></pre>
+        <h3>Company discloses a BTC purchase → buy BTC</h3>
+        <pre><span class="k">when:</span> <span class="s">source filings · event corporate_purchase · about BTC · confirmed true</span>
+<span class="k">then:</span> <span class="r">buy</span> <span class="s">BTC · 5000 USD</span>
+<span class="k">limits:</span> <span class="s">fills_per_day 3 · cooldown 30m</span></pre>
+        <h3>Account mentions token and 5m volume +30% → buy</h3>
+        <pre><span class="k">when:</span> <span class="s">all · within 5m</span>
+  <span class="s">- source x · account @watched_account · about $TOKEN</span>
+  <span class="s">- source market · metric volume · change +30% · window 5m</span>
+<span class="k">then:</span> <span class="r">buy</span> <span class="s">$TOKEN · 3000 USD · venue jupiter · max_slippage 1%</span></pre>
+        <h3>Breaking negative news → sell, or short</h3>
+        <pre><span class="k">when:</span> <span class="s">source news · event breaking · about ETH · sentiment negative · min_tier 1</span>
+<span class="k">then:</span> <span class="r">short</span> <span class="s">ETH · 5% of balance · venue hyperliquid · leverage 2 · stop_loss 4%</span></pre>
+        <h3>Multiple signals together → larger position</h3>
+        <pre><span class="k">when:</span> <span class="s">any · within 10m</span>
+  <span class="s">- source x · account @elonmusk · about DOGE · sentiment positive</span>
+  <span class="s">- source market · metric volume · change +50% · window 15m · about DOGE</span>
+  <span class="s">- source onchain · chain solana · event swap · min_usd 250000 · about DOGE</span>
+<span class="k">then:</span> <span class="r">buy</span> <span class="s">DOGE · 2000 USD · scale_by_signals true · max_size 6000</span></pre>
+      </section>
+
+      <section class="doc" id="doc-risk">
+        <h2>Risk disclosure</h2>
+        <p>Reflex is software that executes instructions you define. It does not provide investment advice and makes no representation about the profitability of any task. Trading digital assets, and in particular automated trading on unpredictable events, can result in rapid and substantial losses, including the full amount committed to a session key. Sources can be delayed, wrong or manipulated; models can misread context; venues can fail to fill. Set limits you can afford to hit.</p>
+      </section>
+    </div>
+  </div>
+</main>

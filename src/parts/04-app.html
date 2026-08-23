@@ -1,0 +1,235 @@
+<!-- ───────────────────────── APP ───────────────────────── -->
+<main class="page" id="page-app">
+  <div class="app">
+    <div class="app-bar">
+      <a class="tab active" data-tab="tasks" href="#/app">Tasks</a>
+      <a class="tab" data-tab="activity" href="#/app/activity">Activity</a>
+      <a class="tab" data-tab="wallets" href="#/app/wallets">Wallets</a>
+      <a class="tab" data-tab="settings" href="#/app/settings">Settings</a>
+      <a class="tab" data-tab="network" href="#/network">Network ↗</a>
+      <div class="right">
+        <div class="ticker" id="ticker"></div>
+        <span class="mode" id="modeBadge"><span class="dot"></span><span id="modeLabel">Paper</span></span>
+      </div>
+    </div>
+
+    <!-- TASKS VIEW -->
+    <div class="app-body" id="view-tasks">
+      <!-- builder -->
+      <div class="col">
+        <div class="col-head">New task</div>
+        <div class="col-body">
+          <div class="signin-note hide" id="signinNote"><b>Sign in to save tasks to your account.</b> Tasks are stored on the server and evaluated there, even when this tab is closed. <button class="btn btn-primary btn-sm" id="signinNoteBtn">Sign in</button></div>
+          <div class="field">
+            <label for="nlInput">Describe the reflex</label>
+            <textarea class="textarea" id="nlInput" placeholder="If Donald Trump posts about Bitcoin, buy $10,000 of BTC" spellcheck="false"></textarea>
+            <div class="examples" id="nlExamples"></div>
+            <div class="hint">Plain English. Reflex resolves people to accounts, words to assets, and tone to a sentiment requirement. <kbd>⌘</kbd><kbd>↵</kbd> to parse.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-secondary" id="parseBtn">Parse</button>
+            <span class="status-line" id="parseStatus"></span>
+          </div>
+          <div id="parsedBox" class="hide">
+            <div class="parsed" id="parsedView"></div>
+            <div class="field">
+              <label for="taskName">Task name</label>
+              <input class="input" id="taskName" placeholder="Trump → BTC">
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="sizeUsd">Size (USD)</label>
+                <input class="input" id="sizeUsd" type="number" min="1" step="1" value="1000" inputmode="numeric">
+              </div>
+              <div class="field">
+                <label for="venue">Venue</label>
+                <select class="select" id="venue">
+                  <option value="auto">Auto (best fill)</option>
+                  <option value="jupiter">Jupiter · Solana</option>
+                  <option value="oneinch">1inch · EVM</option>
+                  <option value="uniswap">Uniswap · EVM</option>
+                  <option value="hyperliquid">Hyperliquid · perps</option>
+                  <option value="binance">Binance · API key</option>
+                  <option value="bybit">Bybit · API key</option>
+                </select>
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="fillsPerDay">Fills per day</label>
+                <input class="input" id="fillsPerDay" type="number" min="1" max="50" value="1" inputmode="numeric">
+              </div>
+              <div class="field">
+                <label for="cooldown">Cooldown</label>
+                <select class="select" id="cooldown">
+                  <option value="0">None</option>
+                  <option value="5m">5 minutes</option>
+                  <option value="30m">30 minutes</option>
+                  <option value="1h">1 hour</option>
+                  <option value="6h" selected>6 hours</option>
+                  <option value="24h">24 hours</option>
+                </select>
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="taskMode">Mode</label>
+                <select class="select" id="taskMode">
+                  <option value="paper" selected>Paper · simulated fills</option>
+                  <option value="live">Live · real execution</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="taskWallet">Wallet</label>
+                <select class="select" id="taskWallet"><option value="">Default wallet</option></select>
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="maxSlip">Max slippage</label>
+                <select class="select" id="maxSlip">
+                  <option value="0.25">0.25%</option>
+                  <option value="0.5" selected>0.5%</option>
+                  <option value="1">1%</option>
+                  <option value="2">2%</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+              <button class="btn btn-primary" id="armBtn">Arm task <span class="arrow">→</span></button>
+              <button class="btn btn-ghost" id="saveDraftBtn">Save as draft</button>
+            </div>
+            <div class="status-line" id="armStatus"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- task list -->
+      <div class="col">
+        <div class="col-head">Tasks <span class="count" id="taskCount">0 armed</span></div>
+        <div class="col-body" id="taskList"></div>
+      </div>
+
+      <!-- feed + positions -->
+      <div class="col feedcol">
+        <div class="col-head"><span class="pulse" aria-hidden="true"></span> Feed <span class="count" id="feedSourceLbl">paper · simulated stream</span></div>
+        <div class="col-body">
+          <div class="srcgrid" id="srcGrid" title="Source health"></div>
+          <div class="kpis">
+            <div class="kpi"><div class="l">Open P&amp;L</div><div class="n" id="kpiPnl">$0.00</div></div>
+            <div class="kpi"><div class="l">Fills today</div><div class="n" id="kpiFills">0</div></div>
+          </div>
+          <div class="eyebrow" style="margin-bottom:8px">Positions</div>
+          <ul class="positions" id="positions"></ul>
+          <div class="eyebrow" style="margin:22px 0 8px">Evaluated events</div>
+          <ul class="feed" id="feed"></ul>
+          <button class="kill" id="killBtn" title="Pause every task and revoke the session key"><span class="sq"></span>Kill switch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY VIEW -->
+    <div class="app-body hide" id="view-activity" style="grid-template-columns:1fr">
+      <div class="col">
+        <div class="col-head">Activity <span class="count" id="actCount">0 fills</span></div>
+        <div class="col-body">
+          <table class="activity">
+            <thead><tr><th>Time</th><th>Task</th><th>Event</th><th>Decision</th><th>Fill</th><th>Latency</th></tr></thead>
+            <tbody id="activityBody"></tbody>
+          </table>
+          <div class="empty hide" id="activityEmpty">Nothing yet. Arm a task and the agent's decisions will show up here.<span class="mono">triggers, fills, cooldown skips and partially met conditions all land here</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLETS VIEW -->
+    <div class="app-body hide" id="view-wallets" style="grid-template-columns:1fr">
+      <div class="col">
+        <div class="col-head">Wallets <span class="count" id="walletCount">0 linked</span></div>
+        <div class="col-body settings" style="max-width:760px">
+          <div class="d" style="font-size:13px;color:var(--ash);line-height:1.55;margin-bottom:18px">Link as many wallets as you like to one account. Each task executes from the wallet you pick; the starred wallet on each chain is the default. Linking only asks for a signature, never a transaction. To create, import or export wallets, open <a href="#/wallets" class="signal">Wallets</a>.</div>
+          <div id="walletsList" class="wallets"></div>
+          <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
+            <button class="btn btn-primary btn-sm" id="addWalletBtn">Add a wallet <span class="arrow">→</span></button>
+            <span class="status-line" id="walletsStatus"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="app-body hide" id="view-settings" style="grid-template-columns:1fr">
+      <div class="col">
+        <div class="col-head">Settings</div>
+        <div class="col-body settings">
+          <div class="group">
+            <h3>Account</h3>
+            <div class="d">You sign in with a wallet signature. Manage linked wallets under <a href="#/app/wallets" class="signal">Wallets</a>.</div>
+            <div id="settingsWallet" class="status-line">Not signed in.</div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn btn-secondary btn-sm" id="settingsConnect">Sign in</button>
+              <button class="btn btn-ghost btn-sm hide" id="settingsDisconnect">Sign out</button>
+            </div>
+          </div>
+          <div class="group">
+            <h3>Backend</h3>
+            <div class="d">Where tasks are stored and evaluated.</div>
+            <div class="status-line" id="backendStatus">Checking…</div>
+          </div>
+          <div class="group">
+            <h3>Engine endpoint</h3>
+            <div class="d">Optional. Point the app at a self-hosted Reflex engine over WebSocket. Leave blank to use this deployment's backend (or the paper simulator when there is none). See <a href="#/docs/engine" class="signal">Engine protocol</a>.</div>
+            <div style="display:flex;gap:8px">
+              <input class="input" id="engineUrl" placeholder="wss://engine.yourdomain.com/v1/stream" spellcheck="false">
+              <button class="btn btn-secondary" id="engineConnect">Connect</button>
+            </div>
+            <div class="status-line" id="engineStatus">Using paper simulator.</div>
+          </div>
+          <div class="group">
+            <h3>Account limits</h3>
+            <div class="d">Global guard rails that every task inherits. Tasks can be tighter than these, never looser.</div>
+            <div class="row2">
+              <div class="field"><label for="dailyLoss">Daily loss limit (USD)</label><input class="input" id="dailyLoss" type="number" value="500" min="0" inputmode="numeric"></div>
+              <div class="field"><label for="maxTaskSize">Max size per fill (USD)</label><input class="input" id="maxTaskSize" type="number" value="10000" min="1" inputmode="numeric"></div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="saveLimits">Save limits</button>
+            <span class="status-line" id="limitsStatus"></span>
+          </div>
+          <div class="group">
+            <h3>Parsing</h3>
+            <div class="d">Tasks are compiled from English by a language model. If the model is unavailable, a local rule-based parser handles the common patterns.</div>
+            <div class="status-line" id="parserStatus">Model parser: checking…</div>
+          </div>
+          <div class="group">
+            <h3>Data</h3>
+            <div class="d">Tasks, activity and positions are stored for this browser session and, where available, persisted between visits.</div>
+            <button class="btn btn-secondary btn-sm" id="resetData">Clear all data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ───────────────────────── WALLET MODAL ───────────────────────── -->
+<div class="modal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+  <div class="scrim" data-close></div>
+  <div class="box">
+    <h3 id="walletTitle">Sign in <button class="x" data-close aria-label="Close">✕</button></h3>
+    <div id="walletConnectView">
+      <div class="sub" id="walletSub">Pick a wallet, then sign a short message to prove it's yours. No transaction, no gas, no permissions.</div>
+      <div class="wlist" id="walletList"></div>
+      <div class="foot">No wallet installed? Get <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> or <a href="https://phantom.com" target="_blank" rel="noopener">Phantom</a>, or keep building in paper mode — nothing here needs a wallet until you go live.</div>
+    </div>
+    <div id="walletAccountView" class="hide">
+      <div class="acct" id="walletAccount"></div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <a class="btn btn-secondary btn-sm" href="#/app/wallets" data-close>Manage wallets</a>
+        <button class="btn btn-secondary btn-sm" id="walletCopy">Copy address</button>
+        <button class="btn btn-ghost btn-sm" id="walletDisconnect">Sign out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="dot"></span><span id="toastMsg"></span></div>

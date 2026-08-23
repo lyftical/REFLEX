@@ -1,0 +1,438 @@
+<!-- ───────────────────────── NAV ───────────────────────── -->
+<div class="spot" id="spot" aria-hidden="true"></div>
+<nav class="nav" aria-label="Primary">
+  <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
+  <div class="wrap">
+    <a href="#/" class="wordmark" aria-label="Reflex home">
+      <span class="mark" aria-hidden="true"><img src="{{AVATAR}}" alt="" width="30" height="30"></span>
+      REFLEX
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#/#how" data-nav="home">How it works</a>
+      <a href="#/#sources" data-nav="home">Sources</a>
+      <a href="#/#fees" data-nav="home">Fees</a>
+      <a href="#/wallets" data-nav="wallets">Wallets</a>
+      <a href="#/docs" data-nav="docs">Docs</a>
+      <a href="#/app" class="m-only">Launch app →</a>
+    </div>
+    <div class="nav-right">
+      <button class="wallet-btn" id="navWallet" aria-haspopup="dialog"><span class="dot"></span><span class="lbl">Sign in</span></button>
+      <a href="#/app" class="btn btn-primary btn-sm nav-launch">Launch app <span class="arrow">→</span></a>
+      <button class="nav-burger" id="navBurger" aria-label="Menu" aria-expanded="false">
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 1h18M0 7h18M0 13h18"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ───────────────────────── HOME ───────────────────────── -->
+<main class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="aurora blue"></div>
+      <div class="aurora pink"></div>
+      <svg class="splatter" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="splat" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#splat)"><circle cx="1116" cy="313" r="1.5" fill="#ff2e9a"/><ellipse cx="1004" cy="203" rx="3.0" ry="1.3" transform="rotate(76 1004 203)" fill="#ff2e9a"/><circle cx="1210" cy="234" r="3.8" fill="#ff2e9a"/><ellipse cx="1323" cy="171" rx="14.3" ry="8.2" transform="rotate(155 1323 171)" fill="#ff2e9a"/><circle cx="1229" cy="260" r="2.3" fill="#ff2e9a"/><circle cx="1218" cy="141" r="7.1" fill="#ff2e9a"/><circle cx="1245" cy="231" r="5.6" fill="#ff2e9a"/><circle cx="968" cy="109" r="2.4" fill="#ff2e9a"/><circle cx="1191" cy="179" r="7.8" fill="#ff2e9a"/><circle cx="1265" cy="142" r="7.2" fill="#ff2e9a"/><ellipse cx="1309" cy="197" rx="10.3" ry="7.1" transform="rotate(88 1309 197)" fill="#ff2e9a"/><circle cx="1121" cy="127" r="7.5" fill="#ff2e9a"/><circle cx="1252" cy="152" r="6.5" fill="#ff2e9a"/><circle cx="948" cy="262" r="4.3" fill="#ff2e9a"/><circle cx="1150" cy="214" r="9.4" fill="#ff2e9a"/><circle cx="1232" cy="208" r="10.1" fill="#ff2e9a"/><ellipse cx="1167" cy="219" rx="10.2" ry="6.9" transform="rotate(21 1167 219)" fill="#ff2e9a"/><ellipse cx="1184" cy="185" rx="7.0" ry="2.9" transform="rotate(70 1184 185)" fill="#ff2e9a"/><circle cx="1358" cy="289" r="5.7" fill="#ff2e9a"/><circle cx="1224" cy="169" r="4.1" fill="#ff2e9a"/><ellipse cx="1204" cy="390" rx="3.5" ry="1.9" transform="rotate(75 1204 390)" fill="#ff2e9a"/><circle cx="1160" cy="203" r="12.6" fill="#ff2e9a"/><circle cx="1319" cy="129" r="6.1" fill="#ff2e9a"/><circle cx="1220" cy="108" r="1.8" fill="#ff2e9a"/><ellipse cx="1279" cy="243" rx="3.0" ry="1.7" transform="rotate(29 1279 243)" fill="#ff2e9a"/><circle cx="1272" cy="235" r="2.0" fill="#ff2e9a"/><circle cx="1180" cy="210" r="12.4" fill="#ff2e9a"/><ellipse cx="1181" cy="211" rx="15.6" ry="6.0" transform="rotate(153 1181 211)" fill="#ff2e9a"/><ellipse cx="1027" cy="237" rx="7.9" ry="4.4" transform="rotate(18 1027 237)" fill="#ff2e9a"/><circle cx="1176" cy="248" r="1.6" fill="#ff2e9a"/><circle cx="1093" cy="197" r="2.5" fill="#ff2e9a"/><circle cx="1637" cy="273" r="1.8" fill="#ff2e9a"/><ellipse cx="1174" cy="276" rx="9.7" ry="4.7" transform="rotate(139 1174 276)" fill="#ff2e9a"/><circle cx="1191" cy="164" r="9.8" fill="#ff2e9a"/><circle cx="1244" cy="142" r="8.3" fill="#ff2e9a"/><ellipse cx="1178" cy="186" rx="9.5" ry="5.5" transform="rotate(5 1178 186)" fill="#ff2e9a"/><circle cx="1168" cy="372" r="4.6" fill="#ff2e9a"/><circle cx="739" cy="332" r="2.0" fill="#ff2e9a"/><ellipse cx="1216" cy="363" rx="4.5" ry="2.1" transform="rotate(37 1216 363)" fill="#ff2e9a"/><circle cx="1265" cy="161" r="7.0" fill="#ff2e9a"/><circle cx="1321" cy="277" r="5.5" fill="#ff2e9a"/><circle cx="1180" cy="210" r="3.7" fill="#ff2e9a"/><circle cx="1084" cy="345" r="5.5" fill="#ff2e9a"/><ellipse cx="914" cy="373" rx="2.5" ry="1.6" transform="rotate(23 914 373)" fill="#ff2e9a"/><ellipse cx="1378" cy="102" rx="10.8" ry="4.2" transform="rotate(149 1378 102)" fill="#ff2e9a"/><ellipse cx="1110" cy="126" rx="4.5" ry="2.1" transform="rotate(175 1110 126)" fill="#ff2e9a"/><circle cx="1009" cy="187" r="7.1" fill="#ff2e9a"/><circle cx="1217" cy="179" r="4.0" fill="#ff2e9a"/><circle cx="1186" cy="293" r="6.4" fill="#ff2e9a"/><circle cx="959" cy="309" r="1.9" fill="#ff2e9a"/><circle cx="943" cy="101" r="3.4" fill="#ff2e9a"/><ellipse cx="1362" cy="127" rx="5.7" ry="3.5" transform="rotate(79 1362 127)" fill="#ff2e9a"/><ellipse cx="1182" cy="210" rx="25.9" ry="11.4" transform="rotate(85 1182 210)" fill="#ff2e9a"/><circle cx="1091" cy="184" r="6.3" fill="#ff2e9a"/><ellipse cx="1323" cy="300" rx="10.1" ry="4.4" transform="rotate(50 1323 300)" fill="#ff2e9a"/><circle cx="914" cy="200" r="3.7" fill="#ff2e9a"/><circle cx="1097" cy="154" r="5.5" fill="#ff2e9a"/><circle cx="1109" cy="60" r="3.5" fill="#ff2e9a"/><circle cx="1161" cy="163" r="10.4" fill="#ff2e9a"/><ellipse cx="1157" cy="513" rx="3.5" ry="1.8" transform="rotate(22 1157 513)" fill="#ff2e9a"/><ellipse cx="1314" cy="262" rx="6.4" ry="2.7" transform="rotate(121 1314 262)" fill="#ff2e9a"/><ellipse cx="1302" cy="137" rx="14.8" ry="5.8" transform="rotate(159 1302 137)" fill="#ff2e9a"/><circle cx="1222" cy="385" r="5.4" fill="#ff2e9a"/><circle cx="1161" cy="217" r="7.5" fill="#ff2e9a"/><ellipse cx="1195" cy="513" rx="4.1" ry="1.9" transform="rotate(60 1195 513)" fill="#ff2e9a"/><circle cx="1041" cy="540" r="1.3" fill="#ff2e9a"/><ellipse cx="1468" cy="627" rx="3.3" ry="1.9" transform="rotate(140 1468 627)" fill="#ff2e9a"/><circle cx="1520" cy="696" r="1.4" fill="#ff2e9a"/><circle cx="1433" cy="640" r="5.4" fill="#ff2e9a"/><circle cx="1349" cy="533" r="7.0" fill="#ff2e9a"/><circle cx="1380" cy="568" r="9.5" fill="#ff2e9a"/><circle cx="1437" cy="488" r="3.2" fill="#ff2e9a"/><circle cx="1280" cy="538" r="1.9" fill="#ff2e9a"/><ellipse cx="1363" cy="594" rx="3.5" ry="2.1" transform="rotate(9 1363 594)" fill="#ff2e9a"/><circle cx="1334" cy="611" r="3.1" fill="#ff2e9a"/><ellipse cx="1443" cy="697" rx="1.9" ry="1.3" transform="rotate(45 1443 697)" fill="#ff2e9a"/><circle cx="1352" cy="501" r="4.3" fill="#ff2e9a"/><circle cx="1379" cy="572" r="8.4" fill="#ff2e9a"/><circle cx="1299" cy="562" r="4.9" fill="#ff2e9a"/><circle cx="1463" cy="551" r="2.9" fill="#ff2e9a"/><ellipse cx="1338" cy="498" rx="5.0" ry="3.3" transform="rotate(23 1338 498)" fill="#ff2e9a"/><ellipse cx="1355" cy="486" rx="6.2" ry="2.6" transform="rotate(15 1355 486)" fill="#ff2e9a"/><circle cx="1392" cy="533" r="3.1" fill="#ff2e9a"/><circle cx="1277" cy="577" r="2.0" fill="#ff2e9a"/><circle cx="1363" cy="621" r="7.6" fill="#ff2e9a"/><circle cx="1287" cy="634" r="3.3" fill="#ff2e9a"/><ellipse cx="1360" cy="561" rx="9.5" ry="6.3" transform="rotate(48 1360 561)" fill="#ff2e9a"/><ellipse cx="1340" cy="572" rx="8.1" ry="4.0" transform="rotate(105 1340 572)" fill="#ff2e9a"/><circle cx="1360" cy="555" r="7.6" fill="#ff2e9a"/><ellipse cx="1419" cy="515" rx="16.3" ry="7.5" transform="rotate(130 1419 515)" fill="#ff2e9a"/><circle cx="1426" cy="575" r="7.0" fill="#ff2e9a"/><circle cx="1345" cy="547" r="2.6" fill="#ff2e9a"/><circle cx="1142" cy="555" r="1.6" fill="#ff2e9a"/><circle cx="1461" cy="405" r="1.4" fill="#ff2e9a"/><circle cx="1384" cy="581" r="8.1" fill="#ff2e9a"/><circle cx="1330" cy="535" r="6.2" fill="#ff2e9a"/><circle cx="1146" cy="572" r="1.6" fill="#ff2e9a"/><ellipse cx="1356" cy="559" rx="13.0" ry="7.6" transform="rotate(133 1356 559)" fill="#ff2e9a"/><circle cx="1377" cy="567" r="3.2" fill="#ff2e9a"/><circle cx="1551" cy="537" r="1.7" fill="#ff2e9a"/><circle cx="7" cy="651" r="5.5" fill="#2a3bff"/><ellipse cx="110" cy="644" rx="12.6" ry="7.3" transform="rotate(11 110 644)" fill="#2a3bff"/><circle cx="50" cy="550" r="5.4" fill="#2a3bff"/><ellipse cx="68" cy="769" rx="5.2" ry="3.2" transform="rotate(161 68 769)" fill="#2a3bff"/><ellipse cx="127" cy="638" rx="25.6" ry="10.7" transform="rotate(83 127 638)" fill="#2a3bff"/><circle cx="220" cy="622" r="2.4" fill="#2a3bff"/><ellipse cx="119" cy="669" rx="17.2" ry="6.8" transform="rotate(94 119 669)" fill="#2a3bff"/><circle cx="161" cy="685" r="8.3" fill="#2a3bff"/><circle cx="129" cy="768" r="5.6" fill="#2a3bff"/><circle cx="282" cy="662" r="2.9" fill="#2a3bff"/><circle cx="112" cy="642" r="5.1" fill="#2a3bff"/><ellipse cx="244" cy="471" rx="5.6" ry="2.5" transform="rotate(167 244 471)" fill="#2a3bff"/><circle cx="112" cy="639" r="4.5" fill="#2a3bff"/><circle cx="-46" cy="740" r="2.1" fill="#2a3bff"/><ellipse cx="110" cy="641" rx="3.5" ry="2.0" transform="rotate(150 110 641)" fill="#2a3bff"/><ellipse cx="110" cy="640" rx="17.5" ry="6.9" transform="rotate(67 110 640)" fill="#2a3bff"/><circle cx="198" cy="577" r="6.4" fill="#2a3bff"/><ellipse cx="261" cy="567" rx="8.2" ry="4.2" transform="rotate(132 261 567)" fill="#2a3bff"/><circle cx="111" cy="585" r="6.5" fill="#2a3bff"/><circle cx="177" cy="657" r="5.1" fill="#2a3bff"/><circle cx="100" cy="667" r="8.3" fill="#2a3bff"/><circle cx="105" cy="696" r="5.8" fill="#2a3bff"/><ellipse cx="162" cy="713" rx="4.3" ry="2.2" transform="rotate(163 162 713)" fill="#2a3bff"/><circle cx="140" cy="655" r="3.6" fill="#2a3bff"/><circle cx="60" cy="621" r="9.0" fill="#2a3bff"/><circle cx="-24" cy="705" r="2.9" fill="#2a3bff"/><circle cx="197" cy="669" r="3.2" fill="#2a3bff"/><ellipse cx="259" cy="760" rx="6.4" ry="3.8" transform="rotate(49 259 760)" fill="#2a3bff"/><circle cx="106" cy="642" r="6.1" fill="#2a3bff"/><circle cx="123" cy="626" r="1.7" fill="#2a3bff"/><circle cx="128" cy="629" r="6.0" fill="#2a3bff"/><circle cx="376" cy="640" r="2.0" fill="#2a3bff"/><ellipse cx="323" cy="610" rx="2.9" ry="1.4" transform="rotate(28 323 610)" fill="#2a3bff"/><circle cx="17" cy="477" r="2.7" fill="#2a3bff"/><ellipse cx="27" cy="658" rx="9.0" ry="5.4" transform="rotate(141 27 658)" fill="#2a3bff"/><circle cx="178" cy="610" r="2.2" fill="#2a3bff"/><ellipse cx="44" cy="579" rx="12.4" ry="6.1" transform="rotate(13 44 579)" fill="#2a3bff"/><ellipse cx="39" cy="608" rx="11.5" ry="5.9" transform="rotate(54 39 608)" fill="#2a3bff"/><circle cx="177" cy="626" r="6.5" fill="#2a3bff"/><circle cx="99" cy="641" r="11.2" fill="#2a3bff"/><circle cx="38" cy="641" r="3.3" fill="#2a3bff"/><ellipse cx="234" cy="590" rx="4.3" ry="2.2" transform="rotate(61 234 590)" fill="#2a3bff"/><circle cx="75" cy="577" r="6.9" fill="#2a3bff"/><circle cx="180" cy="835" r="2.7" fill="#2a3bff"/><circle cx="115" cy="631" r="9.1" fill="#2a3bff"/><ellipse cx="211" cy="615" rx="8.7" ry="4.6" transform="rotate(40 211 615)" fill="#2a3bff"/><ellipse cx="69" cy="585" rx="6.7" ry="4.3" transform="rotate(175 69 585)" fill="#2a3bff"/><circle cx="135" cy="647" r="2.0" fill="#2a3bff"/><circle cx="255" cy="553" r="5.4" fill="#2a3bff"/><circle cx="32" cy="754" r="1.7" fill="#2a3bff"/><circle cx="105" cy="466" r="1.9" fill="#2a3bff"/><ellipse cx="88" cy="671" rx="5.2" ry="2.8" transform="rotate(50 88 671)" fill="#2a3bff"/><circle cx="-59" cy="810" r="1.8" fill="#2a3bff"/><circle cx="-37" cy="693" r="2.8" fill="#2a3bff"/><circle cx="128" cy="679" r="4.5" fill="#2a3bff"/><ellipse cx="427" cy="146" rx="3.2" ry="2.1" transform="rotate(6 427 146)" fill="#2a3bff"/><circle cx="354" cy="79" r="1.9" fill="#2a3bff"/><circle cx="297" cy="98" r="7.0" fill="#2a3bff"/><circle cx="254" cy="179" r="4.8" fill="#2a3bff"/><circle cx="230" cy="266" r="2.0" fill="#2a3bff"/><ellipse cx="264" cy="119" rx="4.2" ry="1.7" transform="rotate(86 264 119)" fill="#2a3bff"/><circle cx="321" cy="106" r="3.5" fill="#2a3bff"/><circle cx="309" cy="101" r="2.2" fill="#2a3bff"/><circle cx="254" cy="53" r="4.0" fill="#2a3bff"/><circle cx="188" cy="243" r="1.3" fill="#2a3bff"/><ellipse cx="313" cy="143" rx="5.2" ry="2.5" transform="rotate(6 313 143)" fill="#2a3bff"/><circle cx="180" cy="244" r="2.5" fill="#2a3bff"/><circle cx="264" cy="120" r="2.2" fill="#2a3bff"/><ellipse cx="249" cy="84" rx="8.4" ry="3.9" transform="rotate(75 249 84)" fill="#2a3bff"/><ellipse cx="259" cy="118" rx="11.2" ry="6.4" transform="rotate(151 259 118)" fill="#2a3bff"/><ellipse cx="258" cy="99" rx="6.2" ry="3.0" transform="rotate(159 258 99)" fill="#2a3bff"/><circle cx="224" cy="176" r="3.0" fill="#2a3bff"/><circle cx="237" cy="119" r="5.8" fill="#2a3bff"/><circle cx="313" cy="227" r="3.5" fill="#2a3bff"/><circle cx="276" cy="105" r="4.4" fill="#2a3bff"/><circle cx="269" cy="81" r="4.8" fill="#2a3bff"/><ellipse cx="264" cy="134" rx="6.8" ry="4.0" transform="rotate(37 264 134)" fill="#2a3bff"/><circle cx="225" cy="100" r="1.3" fill="#2a3bff"/><circle cx="234" cy="76" r="2.2" fill="#2a3bff"/><ellipse cx="271" cy="150" rx="3.4" ry="1.7" transform="rotate(71 271 150)" fill="#2a3bff"/><circle cx="280" cy="146" r="3.1" fill="#2a3bff"/><circle cx="362" cy="95" r="2.2" fill="#2a3bff"/><circle cx="141" cy="239" r="1.9" fill="#2a3bff"/><ellipse cx="296" cy="203" rx="9.4" ry="3.8" transform="rotate(1 296 203)" fill="#2a3bff"/><circle cx="217" cy="138" r="6.5" fill="#2a3bff"/><rect x="1252" y="777" width="89" height="1.6" rx="0.8" transform="rotate(-11 1252 777)" fill="#ff2e9a" opacity="0.54"/><rect x="1241" y="718" width="172" height="2.8" rx="1.4" transform="rotate(-28 1241 718)" fill="#ff2e9a" opacity="0.73"/><rect x="1238" y="797" width="227" height="1.9" rx="0.9" transform="rotate(-9 1238 797)" fill="#ff2e9a" opacity="0.59"/><rect x="1354" y="758" width="83" height="4.8" rx="2.4" transform="rotate(-35 1354 758)" fill="#ff2e9a" opacity="0.92"/><rect x="1269" y="799" width="130" height="4.7" rx="2.3" transform="rotate(-32 1269 799)" fill="#ff2e9a" opacity="0.85"/><rect x="1323" y="800" width="100" height="2.9" rx="1.5" transform="rotate(-31 1323 800)" fill="#ff2e9a" opacity="0.60"/><rect x="1212" y="715" width="132" height="3.3" rx="1.7" transform="rotate(-29 1212 715)" fill="#ff2e9a" opacity="0.83"/><rect x="1255" y="791" width="222" height="1.6" rx="0.8" transform="rotate(-35 1255 791)" fill="#ff2e9a" opacity="0.88"/><rect x="1252" y="775" width="81" height="3.6" rx="1.8" transform="rotate(-27 1252 775)" fill="#ff2e9a" opacity="0.69"/><rect x="158" y="294" width="165" height="3.0" rx="1.5" transform="rotate(30 158 294)" fill="#2a3bff" opacity="0.51"/><rect x="56" y="332" width="171" height="3.2" rx="1.6" transform="rotate(40 56 332)" fill="#2a3bff" opacity="0.71"/><rect x="26" y="255" width="92" height="3.2" rx="1.6" transform="rotate(30 26 255)" fill="#2a3bff" opacity="0.54"/><rect x="10" y="316" width="140" height="3.3" rx="1.6" transform="rotate(20 10 316)" fill="#2a3bff" opacity="0.83"/><rect x="13" y="300" width="200" height="3.3" rx="1.6" transform="rotate(29 13 300)" fill="#2a3bff" opacity="0.93"/><rect x="239" y="328" width="85" height="4.5" rx="2.2" transform="rotate(41 239 328)" fill="#2a3bff" opacity="0.59"/><circle cx="1414" cy="443" r="2.1" fill="#ff2e9a" opacity="0.76"/><circle cx="238" cy="710" r="2.1" fill="#2a3bff" opacity="0.33"/><circle cx="505" cy="681" r="1.0" fill="#2a3bff" opacity="0.75"/><circle cx="396" cy="734" r="1.0" fill="#2a3bff" opacity="0.55"/><circle cx="1325" cy="187" r="1.2" fill="#ff2e9a" opacity="0.55"/><circle cx="459" cy="33" r="1.1" fill="#2a3bff" opacity="0.38"/><circle cx="1348" cy="612" r="2.1" fill="#ff2e9a" opacity="0.38"/><circle cx="1130" cy="104" r="1.5" fill="#ff2e9a" opacity="0.62"/><circle cx="518" cy="786" r="1.6" fill="#2a3bff" opacity="0.59"/><circle cx="1271" cy="94" r="2.2" fill="#ff2e9a" opacity="0.61"/><circle cx="568" cy="718" r="1.2" fill="#2a3bff" opacity="0.80"/><circle cx="831" cy="324" r="1.9" fill="#ff2e9a" opacity="0.52"/><circle cx="255" cy="669" r="0.9" fill="#2a3bff" opacity="0.71"/><circle cx="365" cy="575" r="2.2" fill="#2a3bff" opacity="0.59"/><circle cx="956" cy="281" r="0.8" fill="#ff2e9a" opacity="0.32"/><circle cx="215" cy="554" r="1.4" fill="#2a3bff" opacity="0.56"/><circle cx="1290" cy="119" r="1.1" fill="#ff2e9a" opacity="0.63"/><circle cx="32" cy="2" r="1.3" fill="#2a3bff" opacity="0.35"/><circle cx="514" cy="202" r="1.6" fill="#2a3bff" opacity="0.59"/><circle cx="294" cy="562" r="1.5" fill="#2a3bff" opacity="0.37"/><circle cx="1349" cy="219" r="1.0" fill="#ff2e9a" opacity="0.35"/><circle cx="919" cy="784" r="1.9" fill="#ff2e9a" opacity="0.50"/><circle cx="381" cy="10" r="1.7" fill="#2a3bff" opacity="0.58"/><circle cx="504" cy="581" r="1.4" fill="#2a3bff" opacity="0.77"/><circle cx="1056" cy="224" r="2.1" fill="#ff2e9a" opacity="0.32"/><circle cx="765" cy="365" r="1.1" fill="#2a3bff" opacity="0.33"/><circle cx="1122" cy="11" r="1.6" fill="#ff2e9a" opacity="0.77"/><circle cx="205" cy="180" r="1.7" fill="#2a3bff" opacity="0.55"/><circle cx="924" cy="732" r="1.0" fill="#ff2e9a" opacity="0.45"/><circle cx="432" cy="44" r="2.0" fill="#2a3bff" opacity="0.69"/><circle cx="1030" cy="6" r="2.0" fill="#ff2e9a" opacity="0.67"/><circle cx="670" cy="668" r="1.4" fill="#2a3bff" opacity="0.41"/><circle cx="152" cy="209" r="0.9" fill="#2a3bff" opacity="0.47"/><circle cx="1080" cy="626" r="2.0" fill="#ff2e9a" opacity="0.66"/><circle cx="383" cy="498" r="1.4" fill="#2a3bff" opacity="0.69"/><circle cx="753" cy="239" r="1.7" fill="#2a3bff" opacity="0.78"/><circle cx="312" cy="792" r="0.8" fill="#2a3bff" opacity="0.43"/><circle cx="340" cy="669" r="2.1" fill="#2a3bff" opacity="0.67"/><circle cx="471" cy="792" r="1.3" fill="#2a3bff" opacity="0.42"/><circle cx="1307" cy="568" r="1.8" fill="#ff2e9a" opacity="0.63"/><circle cx="1410" cy="423" r="2.0" fill="#ff2e9a" opacity="0.65"/><circle cx="1235" cy="393" r="1.8" fill="#ff2e9a" opacity="0.59"/><circle cx="443" cy="191" r="1.7" fill="#2a3bff" opacity="0.34"/><circle cx="1312" cy="130" r="0.8" fill="#ff2e9a" opacity="0.35"/><circle cx="1338" cy="310" r="1.0" fill="#ff2e9a" opacity="0.31"/><circle cx="60" cy="623" r="1.7" fill="#2a3bff" opacity="0.65"/><circle cx="1061" cy="59" r="1.6" fill="#ff2e9a" opacity="0.48"/><circle cx="1177" cy="738" r="2.0" fill="#ff2e9a" opacity="0.33"/><circle cx="1250" cy="823" r="2.1" fill="#ff2e9a" opacity="0.35"/><circle cx="296" cy="101" r="0.8" fill="#2a3bff" opacity="0.72"/><circle cx="1169" cy="571" r="2.0" fill="#ff2e9a" opacity="0.62"/><circle cx="414" cy="90" r="0.9" fill="#2a3bff" opacity="0.68"/><circle cx="295" cy="287" r="1.4" fill="#2a3bff" opacity="0.31"/><circle cx="370" cy="254" r="1.8" fill="#2a3bff" opacity="0.48"/><circle cx="462" cy="868" r="1.5" fill="#2a3bff" opacity="0.73"/><circle cx="890" cy="28" r="1.4" fill="#ff2e9a" opacity="0.52"/><circle cx="1113" cy="312" r="1.8" fill="#ff2e9a" opacity="0.57"/><circle cx="312" cy="776" r="0.9" fill="#2a3bff" opacity="0.71"/><circle cx="245" cy="1" r="1.1" fill="#2a3bff" opacity="0.68"/><circle cx="1408" cy="4" r="1.5" fill="#ff2e9a" opacity="0.55"/><circle cx="1147" cy="166" r="1.5" fill="#ff2e9a" opacity="0.47"/><circle cx="1198" cy="235" r="2.1" fill="#ff2e9a" opacity="0.44"/><circle cx="309" cy="630" r="1.5" fill="#2a3bff" opacity="0.35"/><circle cx="917" cy="73" r="1.9" fill="#ff2e9a" opacity="0.65"/><circle cx="1133" cy="565" r="1.3" fill="#ff2e9a" opacity="0.50"/><circle cx="568" cy="801" r="0.9" fill="#2a3bff" opacity="0.74"/><circle cx="36" cy="186" r="1.2" fill="#2a3bff" opacity="0.75"/><circle cx="722" cy="341" r="2.0" fill="#2a3bff" opacity="0.42"/><circle cx="664" cy="478" r="1.9" fill="#2a3bff" opacity="0.68"/><circle cx="931" cy="314" r="1.3" fill="#ff2e9a" opacity="0.38"/><circle cx="1214" cy="596" r="1.8" fill="#ff2e9a" opacity="0.38"/><circle cx="632" cy="696" r="1.6" fill="#2a3bff" opacity="0.36"/><circle cx="665" cy="797" r="1.1" fill="#2a3bff" opacity="0.40"/><circle cx="434" cy="633" r="2.0" fill="#2a3bff" opacity="0.38"/><circle cx="225" cy="223" r="1.3" fill="#2a3bff" opacity="0.56"/><circle cx="232" cy="295" r="1.1" fill="#2a3bff" opacity="0.79"/><circle cx="1049" cy="92" r="2.1" fill="#ff2e9a" opacity="0.35"/><circle cx="553" cy="885" r="1.9" fill="#2a3bff" opacity="0.67"/><circle cx="626" cy="177" r="1.7" fill="#2a3bff" opacity="0.35"/><circle cx="297" cy="350" r="0.8" fill="#2a3bff" opacity="0.50"/><circle cx="1139" cy="624" r="1.5" fill="#ff2e9a" opacity="0.62"/><circle cx="667" cy="128" r="1.6" fill="#2a3bff" opacity="0.50"/><circle cx="1067" cy="817" r="1.4" fill="#ff2e9a" opacity="0.59"/><circle cx="1079" cy="379" r="1.1" fill="#ff2e9a" opacity="0.66"/><circle cx="1267" cy="697" r="1.8" fill="#ff2e9a" opacity="0.73"/><circle cx="979" cy="577" r="1.4" fill="#ff2e9a" opacity="0.46"/><circle cx="905" cy="88" r="1.4" fill="#ff2e9a" opacity="0.69"/><circle cx="1027" cy="567" r="1.2" fill="#ff2e9a" opacity="0.51"/><circle cx="655" cy="559" r="1.4" fill="#2a3bff" opacity="0.64"/><circle cx="1339" cy="165" r="1.7" fill="#ff2e9a" opacity="0.69"/></g></svg>
+    </div>
+    <div class="hero-art" id="heroArt" aria-hidden="true"><div class="img"></div></div>
+    <div class="wrap">
+      <h1 class="hero-rule" aria-label="If something happens online, Reflex executes your trade.">
+        <span class="hero-kw if">IF</span>
+        <span class="hero-line if" id="heroIf" data-text="Donald Trump posts about Bitcoin">Donald Trump posts about Bitcoin</span>
+        <span class="hero-kw then"><span class="arrow">→</span>THEN</span>
+        <span class="hero-line" id="heroThen" data-text="buy $10,000 of BTC">buy $10,000 of BTC</span>
+      </h1>
+      <div class="hero-sub">
+        <span class="hero-kw spacer" aria-hidden="true"><span class="arrow">→</span>THEN</span>
+        <div class="col">
+          <p class="lede">Reflex is an autonomous trading agent. You describe an event, it watches X, news wires, filings, market data and onchain activity around the clock, understands what was actually said, and executes the instant your condition is met.</p>
+          <div class="hero-cta">
+            <a href="#/app" class="btn btn-primary btn-lg">Create a task <span class="arrow">→</span></a>
+            <a href="#/docs" class="btn btn-secondary btn-lg">Read the docs</a>
+          </div>
+          <div class="hero-meta">
+            <span>Non-custodial · <b>your keys stay yours</b></span>
+            <span style="flex-basis:100%">Post-to-fill p50 <b>Solana <span class="count" data-count="31">31</span> ms</b> · <b>Hyperliquid <span class="count" data-count="78">78</span> ms</b> · <b>BSC <span class="count" data-count="410">410</span> ms</b> · <b>Base <span class="count" data-count="940">940</span> ms</b> · <b>Ethereum <span class="count" data-count="6100">6,100</span> ms</b></span>
+            <span>Solana · Ethereum · Base · Hyperliquid · CEX</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- signature: the monitor -->
+    <div class="monitor" aria-label="Live monitor demonstration">
+      <div class="wrap">
+        <div class="monitor-head">
+          <span class="pulse" aria-hidden="true"></span>
+          <span>MONITOR</span>
+          <span class="muted">8 feeds</span>
+          <span class="muted" id="monArmed">0 armed</span>
+          <span class="muted" id="monSource">synthetic</span>
+          <span class="right"><span>ingest p50 <b id="monIngest">9ms</b></span><span>fill p50 · sol <b id="monP50Sol">31ms</b></span><span>hl <b id="monP50Hl">78ms</b></span><span>bsc <b id="monP50Bsc">410ms</b></span><span>base <b id="monP50Base">940ms</b></span><span>eth <b id="monP50Eth">6.1s</b></span><span class="muted" id="monClock">--:--:--</span></span>
+        </div>
+      </div>
+      <div class="trace-wrap">
+        <div class="trace-grid" aria-hidden="true"></div>
+        <div class="lanes" id="laneLabels" aria-hidden="true"></div>
+        <svg class="trace" id="trace" viewBox="0 0 1200 184" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="trace-scan" aria-hidden="true"></div>
+        <div class="trace-cursor" aria-hidden="true"></div>
+      </div>
+      <div class="wrap">
+        <ol class="log" id="monitorLog" aria-live="off"></ol>
+      </div>
+      <div class="marquee" aria-hidden="true"><div class="track"><div class="group"><span><i></i><b>@realDonaldTrump</b> · Truth Social</span><span><i></i><b>@elonmusk</b> · X</span><span><i></i><b>SEC 8-K</b> · Filings</span><span><i></i><b>Reuters</b> · Bloomberg · AP</span><span><i></i><b>Polymarket</b> · Kalshi</span><span><i></i><b>Solana</b> · Ethereum · Base</span><span><i></i><b>Jupiter</b> · 1inch · Hyperliquid</span><span><i></i><b>Telegram</b> · Discord</span><span><i></i><b>Whale watchlists</b> · Onchain</span><span><i></i><b>p50 31 ms</b> · Solana event to fill</span></div><div class="group"><span><i></i><b>@realDonaldTrump</b> · Truth Social</span><span><i></i><b>@elonmusk</b> · X</span><span><i></i><b>SEC 8-K</b> · Filings</span><span><i></i><b>Reuters</b> · Bloomberg · AP</span><span><i></i><b>Polymarket</b> · Kalshi</span><span><i></i><b>Solana</b> · Ethereum · Base</span><span><i></i><b>Jupiter</b> · 1inch · Hyperliquid</span><span><i></i><b>Telegram</b> · Discord</span><span><i></i><b>Whale watchlists</b> · Onchain</span><span><i></i><b>p50 312 ms</b> · event to fill</span></div></div></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">How a reflex fires</span>
+        <p class="note">A stimulus becomes a response without anyone in the loop. Four stages, one latency budget.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">You wrote the rule. The agent holds the <em>reflex</em>.</h2>
+          <p class="lede">Every task runs continuously in the background. Nothing is polled on a schedule; events are pushed the moment they exist, and the whole arc — from ingest to a signed, routed order — is measured in milliseconds.</p>
+        </div>
+        <div class="pipeline" data-reveal="scale"><div class="rail" aria-hidden="true"><i></i></div>
+          <div class="stage">
+            <div class="name">Watch</div>
+            <div class="lat">INGEST · &lt;<span class="count" data-count="10">10</span> ms</div>
+            <p>Streaming connections to every source you care about. Posts, headlines, filings, ticks and blocks arrive as they're published, not when a cron job wakes up.</p>
+            <span class="chip">8 live sources</span>
+          </div>
+          <div class="stage">
+            <div class="name">Understand</div>
+            <div class="lat">CONTEXT · ~<span class="count" data-count="12">12</span> ms</div>
+            <p>A language model reads the event in full. Who said it, what they meant, which asset it actually affects, whether it's new, and how much it should be trusted.</p>
+            <span class="chip">stance · entity · novelty · credibility</span>
+          </div>
+          <div class="stage">
+            <div class="name">Decide</div>
+            <div class="lat">CONDITIONS · &lt;<span class="count" data-count="1">1</span> ms</div>
+            <p>Your conditions are checked against the enriched event. Single triggers, compound signals, time windows, cooldowns and daily caps all resolve here.</p>
+            <span class="chip">all / any / within</span>
+          </div>
+          <div class="stage fire pop">
+            <div class="name">Execute</div>
+            <div class="lat">FILL · <span class="count" data-count="8">8</span> ms – next block</div>
+            <p>The order is sized, signed with your scoped session key and routed to the best venue: a Solana or EVM DEX, Hyperliquid, or an exchange you've connected.</p>
+            <span class="chip">signed · routed · confirmed</span>
+          </div>
+        </div>
+        <div class="pipeline-total" data-reveal="fade"><span>END TO END · P50</span><span><b>Solana <span class="count" data-count="31">31</span> ms</b> · <b>Hyperliquid <span class="count" data-count="78">78</span> ms</b> · <b>BSC <span class="count" data-count="410">410</span> ms</b> · <b>Base <span class="count" data-count="940">940</span> ms</b> · <b>Ethereum <span class="count" data-count="6100">6,100</span> ms</b></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="section" id="sources">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">What it watches</span>
+        <p class="note">Everything a human would have to keep open in a tab. Read in full, not scanned for keywords.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">Eight feeds. One <em>nervous system</em>.</h2>
+          <p class="lede">Each source is normalised into the same event shape, so a Truth Social post, an 8-K and a whale transfer can all be conditions in the same task.</p>
+        </div>
+        <table class="table">
+          <thead><tr><th>Source</th><th>What Reflex reads</th><th class="lat">Latency</th></tr></thead>
+          <tbody>
+            <tr data-reveal="fade" style="--i:0"><td>X</td><td>Posts, replies and quote-posts from accounts you watch, plus topic streams. Media and links are read, not just the caption.</td><td class="lat">~1 s<span class="bar" style="--w:0.55"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:1"><td>Truth Social</td><td>Posts from watched accounts, including re-posts and attached links.<span class="sub">the Trump → BTC task lives here</span></td><td class="lat">~2 s<span class="bar" style="--w:0.45"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:2"><td>News wires</td><td>Headlines and full bodies from Reuters, Bloomberg, AP, CoinDesk, The Block and 40+ outlets, with source tier scoring.</td><td class="lat">~3 s<span class="bar" style="--w:0.4"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:3"><td>Filings</td><td>SEC 8-K, 10-Q, 13F and press releases. Distinguishes a disclosed purchase from speculation about one.</td><td class="lat">~5 s<span class="bar" style="--w:0.3"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:4"><td>Telegram &amp; Discord</td><td>Channels and servers you add. Useful for project announcements and alpha groups.</td><td class="lat">~1 s<span class="bar" style="--w:0.55"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:5"><td>Market data</td><td>Price, volume, open interest, funding and liquidations across major CEX and DEX venues. Use as a trigger or a confirming condition.</td><td class="lat">&lt;100 ms<span class="bar" style="--w:0.95"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:6"><td>Onchain</td><td>Swaps, transfers, contract deploys and wallet watchlists on Solana, Ethereum, Base and BSC.</td><td class="lat">~400 ms<span class="bar" style="--w:0.72"><i></i></span></td></tr>
+            <tr data-reveal="fade" style="--i:7"><td>Prediction markets</td><td>Odds shifts on Polymarket and Kalshi, useful as a credibility signal for breaking news.</td><td class="lat">~2 s<span class="bar" style="--w:0.45"><i></i></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- RULES -->
+  <section class="section" id="rules">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Example tasks</span>
+        <p class="note">Written in plain English, compiled into a task you can read. Click one to open it in the app.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">As specific as you need to be.</h2>
+          <p class="lede">A task is one or more conditions and an action. Conditions can be a person, a topic, a sentiment, a market move, an onchain event, or all of them inside the same five minutes.</p>
+        </div>
+        <div class="rules" id="ruleCards" data-reveal="fade"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTEXT -->
+  <section class="section" id="context">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Context, not keywords</span>
+        <p class="note">The expensive stage in the pipeline is the one that stops you buying the top on a joke.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">"Bitcoin" appearing in a post is <em>not a signal</em>.</h2>
+          <p class="lede">Keyword bots trade the word. Reflex reads the sentence, the author's stance, whether it's a report or a rumour, and whether it's actually new — then decides if your condition was really met.</p>
+        </div>
+        <div class="compare" data-reveal style="--i:0">
+          <div>
+            <div class="who">Keyword bot</div>
+            <p class="post" data-type>"People keep asking me about Bitcoin. I'd rather talk about something that isn't going to zero."</p>
+            <div class="read">matched: <span class="pos">"Bitcoin"</span><br>rule: mentions Bitcoin → buy</div>
+            <div class="verdict bad"><b>BUY $10,000 BTC</b><span class="tag">wrong</span></div>
+          </div>
+          <div>
+            <div class="who">Reflex</div>
+            <p class="post" data-type>"People keep asking me about Bitcoin. I'd rather talk about something that isn't going to zero."</p>
+            <div class="read">entity: <span class="pos">BTC</span> · stance: <span class="pos">dismissive</span> · sentiment: <span class="pos">−0.84</span><br>novelty: repeat of prior position · credibility: high</div>
+            <div class="verdict good"><b>No action</b><span class="tag">condition "speaks positively" not met</span></div>
+          </div>
+        </div>
+        <div class="compare" data-reveal style="margin-top:14px;--i:1">
+          <div>
+            <div class="who">Keyword bot</div>
+            <p class="post" data-type>"Analysts expect the company to announce a Bitcoin treasury purchase at next week's earnings call."</p>
+            <div class="read">matched: <span class="pos">"announce" "Bitcoin" "purchase"</span><br>rule: company announces BTC purchase → buy</div>
+            <div class="verdict bad"><b>BUY 0.5 BTC</b><span class="tag">wrong</span></div>
+          </div>
+          <div>
+            <div class="who">Reflex</div>
+            <p class="post" data-type>"Analysts expect the company to announce a Bitcoin treasury purchase at next week's earnings call."</p>
+            <div class="read">event type: <span class="pos">speculation</span> · not a filing, not a statement<br>source tier: 2 · confidence: 0.31</div>
+            <div class="verdict good"><b>No action</b><span class="tag">waits for the 8-K</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXECUTION -->
+  <section class="section" id="execution">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Execution &amp; custody</span>
+        <p class="note">The agent can trade inside the limits you set. It can never withdraw.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">Your keys, your caps, your <em>kill switch</em>.</h2>
+          <p class="lede">Connect a wallet you already use. Reflex asks for a session key scoped to trading, with a spend cap and an expiry. Pull the kill switch and every task stops in the same block.</p>
+        </div>
+        <div class="exec">
+          <div class="card" data-reveal style="--i:0">
+            <h3>Wallets</h3>
+            <p>Non-custodial by construction. Connect any injected wallet on EVM or Solana; funds never leave your address except as a trade you authorised.</p>
+            <ul>
+              <li><span>MetaMask · Rabby · Coinbase Wallet</span><span>EVM</span></li>
+              <li><span>Phantom · Backpack · Solflare</span><span>Solana</span></li>
+              <li><span>Any EIP-6963 wallet</span><span>auto-detected</span></li>
+            </ul>
+          </div>
+          <div class="card" data-reveal style="--i:1">
+            <h3>Venues</h3>
+            <p>Orders are routed to the deepest liquidity for the asset at that moment. Spot on DEXs, perps on Hyperliquid, or an exchange account via trade-only API keys.</p>
+            <ul>
+              <li><span>Jupiter</span><span>Solana spot</span></li>
+              <li><span>1inch · Uniswap</span><span>EVM spot</span></li>
+              <li><span>Hyperliquid</span><span>perps · shorts</span></li>
+              <li><span>Binance · Bybit · OKX</span><span>API keys</span></li>
+            </ul>
+          </div>
+          <div class="card" data-reveal style="--i:2">
+            <h3>Limits</h3>
+            <p>Every task carries its own guard rails, and your account has global ones. The agent cannot exceed them, even if the conditions keep firing.</p>
+            <ul>
+              <li><span>Max size per fill</span><span>per task</span></li>
+              <li><span>Daily loss limit</span><span>account</span></li>
+              <li><span>Cooldown &amp; fills per day</span><span>per task</span></li>
+              <li><span>Kill switch</span><span>everything, instantly</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <!-- FEES -->
+  <section class="section" id="fees">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Fees</span>
+        <p class="note">No subscription. No fee on losing trades. We earn only when a reflex makes you money.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">2.5% of the profit. <em>Only when you win.</em></h2>
+          <p class="lede">Using Reflex is free. When a task closes a trade in profit, Reflex takes 2.5% of the realised gain. If the trade loses, you pay nothing. Paper trading never costs anything.</p>
+        </div>
+        <div class="fee-grid" data-reveal="scale">
+          <div class="fee-card"><div class="n">$0</div><div class="l">monthly fee</div><div class="d">Unlimited tasks, all eight feeds, the full context engine.</div></div>
+          <div class="fee-card"><div class="n">$0</div><div class="l">on losing trades</div><div class="d">A trade that closes at a loss is free. No fee on fills, gas or routing.</div></div>
+          <div class="fee-card hi"><div class="n">2.5<small>%</small></div><div class="l">of realised profit</div><div class="d">Taken at close, on the gain only, never on your principal.</div></div>
+        </div>
+        <div class="fee-example" data-reveal="fade">
+          <div class="eyebrow">Example</div>
+          <div class="fee-rows">
+            <div><span>Task buys $10,000 of BTC, later closes at</span><b>$11,200</b></div>
+            <div><span>Realised profit</span><b>$1,200</b></div>
+            <div><span>Reflex fee · 2.5% of profit</span><b class="signal">$30</b></div>
+            <div><span>Same trade closing at $9,400 · a loss</span><b>$0 fee</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- API PRICING -->
+  <section class="section" id="pricing">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">API pricing</span>
+        <p class="note">The app is free. These plans are for teams building on the Reflex API: the scored event stream, the context engine and the rule engine over REST and webhooks.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">Plans for the <em>API</em>.</h2>
+          <p class="lede">Plug Reflex's event stream and rule engine into your own systems. Billed monthly, cancel anytime. The trading fee above still applies to trades executed through the API.</p>
+        </div>
+        <div class="tiers">
+          <div class="tier" data-reveal style="--i:0">
+            <div class="name">Developer</div>
+            <div class="price">$0</div>
+            <div class="for">For prototypes and personal bots.</div>
+            <ul>
+              <li>10,000 requests / month</li>
+              <li>Scored event stream, 15 s delay</li>
+              <li>Rule engine: 5 tasks</li>
+              <li>1 webhook endpoint</li>
+            </ul>
+            <a href="#/docs/api" class="btn btn-secondary">Read the API docs</a>
+          </div>
+          <div class="tier live" data-reveal style="--i:1">
+            <div class="name">Pro</div>
+            <div class="price">$99<small>PER MONTH</small></div>
+            <div class="for">For production bots and small teams.</div>
+            <ul>
+              <li>1M requests / month</li>
+              <li>Real-time event stream, no delay</li>
+              <li>Rule engine: unlimited tasks</li>
+              <li>10 webhooks, ingest endpoint, 99.9% SLA</li>
+            </ul>
+            <a href="#/docs/api" class="btn btn-primary">Get an API key <span class="arrow">→</span></a>
+          </div>
+          <div class="tier" data-reveal style="--i:2">
+            <div class="name">Scale</div>
+            <div class="price">Custom</div>
+            <div class="for">For funds and platforms embedding Reflex.</div>
+            <ul>
+              <li>Unlimited requests, dedicated ingest</li>
+              <li>Private sources and custom models</li>
+              <li>Multi-account, roles, audit export</li>
+              <li>Co-located execution</li>
+            </ul>
+            <a href="mailto:desk@reflex.trade" class="btn btn-secondary">Talk to us</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Questions</span>
+      </div>
+      <div class="faq" id="faqList">
+        <div class="faq-item" data-reveal="fade" style="--i:0">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq0"><span>Does Reflex ever hold my funds?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq0"><div class="a">No. You connect a wallet you control and grant a session key that can only sign trades within a spend cap and expiry you choose. Withdrawals are not a permission the agent can hold. For exchange accounts, Reflex only accepts trade-only API keys.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:1">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq1"><span>What stops it trading on sarcasm, rumours or old news?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq1"><div class="a">The context stage. Every event is scored for stance, entity, novelty and credibility before your conditions are evaluated. A dismissive mention doesn't satisfy "speaks positively". A journalist's speculation doesn't satisfy "announces". A re-post of last week's news is flagged as a repeat and ignored unless you opt in.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:2">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq2"><span>How fast is it, really?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq2"><div class="a">Ingest, the context read and the rule check together take under 25 ms; after that it is the venue's block time. Median event-to-fill is about 31 ms on Solana (Jupiter, co-located with an RPC), 78 ms on Hyperliquid, 410 ms on BSC (sub-second blocks), 940 ms on Base (2-second blocks) and about 6.1 s on Ethereum mainnet (12-second blocks, submitted through a private relay so the order isn't front-run). Nobody fills faster than the chain confirms; Reflex just makes sure the order is already in the queue when the next block is built. Sources have their own publish latency on top of that: X is roughly a second behind the post, news wires a few seconds. You'll see the per-source figures in the Sources table and on every fill in your activity log.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:3">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq3"><span>Can a task combine several conditions?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq3"><div class="a">Yes. Conditions can be combined with <code>all</code>, <code>any</code>, and a time window, so "this account mentions the token <em>and</em> 5-minute volume is up 30%" is a single task. You can also scale size by how many signals fired.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:4">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq4"><span>Which chains and venues can it execute on?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq4"><div class="a">Spot via Jupiter on Solana and 1inch or Uniswap on Ethereum and Base. Perps, including shorts, on Hyperliquid. Exchange accounts on Binance, Bybit and OKX through your own API keys. Routing picks the venue with the best expected fill for the size.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:5">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq5"><span>What happens if a source goes down mid-task?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq5"><div class="a">The task stays armed and you're notified that one of its sources is degraded. Reflex never fabricates or back-fills events; if the feed was blind, the condition simply wasn't observed.</div></div>
+        </div>
+        <div class="faq-item" data-reveal="fade" style="--i:6">
+          <button class="q" type="button" aria-expanded="false" aria-controls="faq6"><span>Is this financial advice?</span><span class="plus" aria-hidden="true">+</span></button>
+          <div class="faq-body" id="faq6"><div class="a">No. Reflex executes instructions you write. Automated trading on unpredictable events can lose money quickly; the limits exist so the downside is one you chose in advance.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NETWORK PREVIEW -->
+  <section class="section" id="network">
+    <div class="wrap section-grid">
+      <div class="section-label" data-reveal="left">
+        <span class="eyebrow">Live network</span>
+        <p class="note">Every armed task is an agent. Feeds on the left, agents in the middle, venues on the right. Light moves when something fires.</p>
+      </div>
+      <div>
+        <div class="section-head" data-reveal="wipe">
+          <h2 class="display">Eight feeds in. <em>Every agent</em> listening.</h2>
+          <p class="lede">A live map of what Reflex is watching and who is acting on it, anonymised. Open the full graph to inspect any agent.</p>
+        </div>
+        <div class="netwrap" data-reveal="scale">
+          <div class="net-head"><span class="mono" id="netPreviewStats">—</span><a href="#/network" class="btn btn-secondary btn-sm">Open the network <span class="arrow">→</span></a></div>
+          <canvas class="net" id="netPreview" height="440"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-reveal="fade">
+    <div class="aurora pink" aria-hidden="true" style="right:-10vw;top:-30vw"></div>
+    <div class="band-art" aria-hidden="true"><div class="img"></div></div>
+    <div class="wrap">
+      <h2 class="display" data-reveal style="--i:0">Stop watching. <em>Start reacting.</em></h2>
+      <div class="row" data-reveal style="--i:2">
+        <a href="#/app" class="btn btn-primary btn-lg">Create your first task <span class="arrow">→</span></a>
+        <a href="#/docs/quickstart" class="btn btn-secondary btn-lg">Quickstart</a>
+        <span class="mono">paper mode · no wallet needed</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="cols">
+        <div class="brand" data-reveal style="--i:0">
+          <a href="#/" class="wordmark"><span class="mark" aria-hidden="true"><img src="{{AVATAR}}" alt="" width="30" height="30"></span>REFLEX</a>
+          <p>A programmable connection between what happens online and what happens in your portfolio.</p>
+        </div>
+        <div data-reveal style="--i:1"><h4>Product</h4><ul><li><a href="#/#how">How it works</a></li><li><a href="#/#sources">Sources</a></li><li><a href="#/#execution">Execution</a></li><li><a href="#/network">Network</a></li><li><a href="#/#fees">Fees</a></li><li><a href="#/#pricing">API pricing</a></li><li><a href="#/wallets">Wallets</a></li><li><a href="#/app">Launch app</a></li></ul></div>
+        <div data-reveal style="--i:2"><h4>Docs</h4><ul><li><a href="#/docs/quickstart">Quickstart</a></li><li><a href="#/docs/triggers">Triggers</a></li><li><a href="#/docs/actions">Actions</a></li><li><a href="#/docs/spec">Task spec</a></li><li><a href="#/docs/api">REST API</a></li></ul></div>
+        <div data-reveal style="--i:3"><h4>Company</h4><ul><li><a href="#/docs/security">Security</a></li><li><a href="#/docs/risk">Risk disclosure</a></li><li><a href="mailto:hello@reflex.trade">Contact</a></li><li><a href="https://x.com" target="_blank" rel="noopener">X</a></li></ul></div>
+      </div>
+      <div class="legal">© <span id="year"></span> Reflex. Trading digital assets involves substantial risk of loss. Reflex is software that executes instructions you define; it does not provide investment advice, and automated strategies can lose money rapidly in volatile or illiquid markets. Past performance of any example task is not indicative of future results.</div>
+    </div>
+  </footer>
+</main>

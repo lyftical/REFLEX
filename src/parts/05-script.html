@@ -1,0 +1,1123 @@
+<script>
+(() => {
+'use strict';
+/* ═══════════════════════════════ utils ═══════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const uid = p => p + '_' + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const hhmmss = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const hhmmssms = (d = new Date()) => `${hhmmss(d)}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+const fmtUsd = n => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const fmtPx = n => n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n.toPrecision(3);
+const fmtQty = (n, sym) => (n >= 1000 ? Math.round(n).toLocaleString('en-US') : n >= 1 ? n.toFixed(3) : n.toPrecision(3)) + ' ' + sym;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shortAddr = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
+const durMs = s => { if (!s || s === '0') return 0; const m = String(s).match(/^(\d+)\s*(m|h|d)$/); if (!m) return 0; return +m[1] * { m: 6e4, h: 36e5, d: 864e5 }[m[2]]; };
+let toastT;
+function toast(msg) { const t = $('#toast'); $('#toastMsg').textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ═══════════════════════════════ storage ═══════════════════════════════ */
+const Store = {
+  mem: {},
+  async get(k) { if (k in this.mem) return this.mem[k]; try { if (window.storage) { const r = await window.storage.get(k, false); if (r && r.value != null) { this.mem[k] = JSON.parse(r.value); return this.mem[k]; } } } catch (e) { } return null; },
+  async set(k, v) { this.mem[k] = v; try { if (window.storage) await window.storage.set(k, JSON.stringify(v), false); } catch (e) { } },
+  async del(k) { delete this.mem[k]; try { if (window.storage) await window.storage.delete(k, false); } catch (e) { } }
+};
+
+/* ═══════════════════════════════ backend api + auth ═══════════════════════════════ */
+const API = {
+  on: false, info: null, ready: null,
+  probe() {
+    this.ready = (async () => {
+      if (!/^https?:/.test(location.protocol)) return false;
+      try { const r = await fetch('/api/health', { signal: AbortSignal.timeout(3500), credentials: 'same-origin' }); if (!r.ok) return false; this.info = await r.json(); this.on = this.info?.service === 'reflex-api'; } catch (e) { this.on = false; }
+      return this.on;
+    })();
+    return this.ready;
+  },
+  async call(path, opts = {}) {
+    const r = await fetch(path, { credentials: 'same-origin', method: opts.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: AbortSignal.timeout(opts.timeout || 15000) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j;
+  }
+};
+const Auth = {
+  user: null,
+  async load() {
+    try { if (API.on) { this.user = (await API.call('/api/auth/me')).user; } else { this.user = await Store.get('reflex:user'); } } catch (e) { this.user = null; }
+    this.render();
+  },
+  chainOf: conn => conn.kind === 'evm' ? 'evm' : 'sol',
+  async signIn(conn) {
+    const chain = this.chainOf(conn);
+    if (API.on) {
+      const n = await API.call(`/api/auth/nonce?chain=${chain}&address=${encodeURIComponent(conn.address)}`);
+      const signature = await Wallet.sign(conn, n.message);
+      const j = await API.call('/api/auth/verify', { method: 'POST', body: { chain, address: n.address, nonce: n.nonce, signature, walletName: conn.name } });
+      this.user = { id: j.userId, wallets: j.wallets };
+    } else {
+      let u = await Store.get('reflex:user'); const found = u && u.wallets.some(w => w.address === conn.address);
+      if (!u || !found) { u = u || { id: `${chain}:${conn.address}`, wallets: [] }; if (!found) u.wallets.push({ id: uid('w'), chain, address: conn.address, label: conn.name, is_default: !u.wallets.some(w => w.chain === chain), created: Date.now() }); await Store.set('reflex:user', u); }
+      this.user = u;
+    }
+    this.render(); toast(`Signed in · ${shortAddr(conn.address)}`); await App.onAuthChange();
+  },
+  async linkWallet(conn) {
+    const chain = this.chainOf(conn);
+    if (this.user.wallets.some(w => w.chain === chain && w.address.toLowerCase() === conn.address.toLowerCase())) { toast('That wallet is already linked'); return; }
+    if (API.on) {
+      const n = await API.call(`/api/auth/nonce?chain=${chain}&address=${encodeURIComponent(conn.address)}&purpose=link`);
+      const signature = await Wallet.sign(conn, n.message);
+      const j = await API.call('/api/wallets', { method: 'POST', body: { chain, address: n.address, nonce: n.nonce, signature, label: conn.name } });
+      this.user.wallets = j.wallets;
+    } else {
+      this.user.wallets.push({ id: uid('w'), chain, address: conn.address, label: conn.name, is_default: !this.user.wallets.some(w => w.chain === chain), created: Date.now() }); await Store.set('reflex:user', this.user);
+    }
+    this.render(); toast(`Wallet linked · ${shortAddr(conn.address)}`); App.renderWallets(); App.renderWalletSelect();
+  },
+  async updateWallet(id, patch) {
+    if (API.on) { this.user.wallets = (await API.call('/api/wallets', { method: 'PATCH', body: { id, ...patch } })).wallets; }
+    else { const w = this.user.wallets.find(x => x.id === id); if (!w) return; if (patch.is_default) this.user.wallets.forEach(x => { if (x.chain === w.chain) x.is_default = false; }); Object.assign(w, patch); await Store.set('reflex:user', this.user); }
+    App.renderWallets(); App.renderWalletSelect(); this.render();
+  },
+  async removeWallet(id) {
+    if (this.user.wallets.length <= 1) { toast('Keep at least one wallet on the account'); return; }
+    if (API.on) { this.user.wallets = (await API.call('/api/wallets', { method: 'DELETE', body: { id } })).wallets; }
+    else { this.user.wallets = this.user.wallets.filter(w => w.id !== id); await Store.set('reflex:user', this.user); }
+    App.renderWallets(); App.renderWalletSelect(); this.render(); toast('Wallet removed');
+  },
+  async signOut() {
+    try { if (API.on) await API.call('/api/auth/logout', { method: 'POST' }); } catch (e) { }
+    this.user = null; Wallet.state = null; this.render(); Wallet.close(); toast('Signed out'); await App.onAuthChange();
+  },
+  defaultWallet(chain) { const ws = this.user?.wallets || []; return ws.find(w => (!chain || w.chain === chain) && w.is_default) || ws.find(w => !chain || w.chain === chain) || null; },
+  render() {
+    const u = this.user, btn = $('#navWallet');
+    btn.classList.toggle('on', !!u);
+    const primary = u ? this.defaultWallet() : null;
+    btn.querySelector('.lbl').innerHTML = u ? `${esc(primary?.label || 'Account')} <span class="bal">${shortAddr(primary?.address)}</span>` : 'Sign in';
+    const sw = $('#settingsWallet'); if (sw) { sw.innerHTML = u ? `Signed in as <b>${esc(primary?.label || '')}</b> ${shortAddr(primary?.address)} · ${u.wallets.length} wallet${u.wallets.length === 1 ? '' : 's'} linked` : 'Not signed in.'; $('#settingsDisconnect').classList.toggle('hide', !u); $('#settingsConnect').classList.toggle('hide', !!u); }
+    const note = $('#signinNote'); if (note) note.classList.toggle('hide', !!u || !API.on);
+    App.renderMode?.();
+  }
+};
+
+/* ═══════════════════════════════ data ═══════════════════════════════ */
+const HERO = [
+  ['Donald Trump posts about Bitcoin', 'buy $10,000 of BTC'],
+  ['Elon Musk posts positively about DOGE', 'buy DOGE'],
+  ['a public company discloses a Bitcoin purchase', 'buy BTC'],
+  ['@account mentions a token and 5‑minute volume jumps 30%', 'execute the trade'],
+  ['breaking news turns negative on an asset', 'sell, or open a short'],
+  ['three signals fire inside the same minute', 'size up the position']
+];
+const RULES = [
+  { title: 'Trump → BTC', text: 'If Donald Trump posts about Bitcoin, buy $10,000 of BTC', when: ['source <span class="v">truth_social</span> · account <span class="v">@realDonaldTrump</span>', 'about <span class="v">BTC</span> · sentiment <span class="v">any</span>'], then: '<span class="hl">buy</span> <span class="v">BTC</span> · 10,000 USD · venue auto' },
+  { title: 'Musk positive on DOGE', text: 'If Elon Musk posts positively about DOGE, buy $2,000 of DOGE', when: ['source <span class="v">x</span> · account <span class="v">@elonmusk</span>', 'about <span class="v">DOGE</span> · sentiment <span class="v">positive ≥ 0.35</span>'], then: '<span class="hl">buy</span> <span class="v">DOGE</span> · 2,000 USD · venue jupiter' },
+  { title: 'Corporate BTC purchase', text: 'If a company announces a Bitcoin purchase, buy $5,000 of BTC', when: ['source <span class="v">filings</span> · event <span class="v">corporate_purchase</span>', 'about <span class="v">BTC</span> · confirmed <span class="v">true</span>'], then: '<span class="hl">buy</span> <span class="v">BTC</span> · 5,000 USD · venue auto' },
+  { title: 'Mention + volume spike', text: 'If @watched_account mentions a token and volume increases 30% within five minutes, buy $3,000 of it', when: ['<span class="v">all</span> · within <span class="v">5m</span>', '─ source <span class="v">x</span> · account <span class="v">@watched_account</span> · about <span class="v">$TOKEN</span>', '─ source <span class="v">market</span> · volume <span class="v">+30%</span> · window <span class="v">5m</span>'], then: '<span class="hl">buy</span> <span class="v">$TOKEN</span> · 3,000 USD · max_slippage 1%' },
+  { title: 'Negative breaking news', text: 'If breaking news negatively affects ETH, sell or open a short', when: ['source <span class="v">news</span> · event <span class="v">breaking</span>', 'about <span class="v">ETH</span> · sentiment <span class="v">negative</span> · min_tier <span class="v">1</span>'], then: '<span class="hl">sell</span> position, else <span class="hl">short</span> <span class="v">ETH</span> · 2× · stop 4%' },
+  { title: 'Stacked signals', text: 'If multiple predefined signals on DOGE happen at the same time, buy a larger position', when: ['<span class="v">any</span> · within <span class="v">10m</span> · scale_by_signals', '─ <span class="v">x</span> @elonmusk · DOGE · positive', '─ <span class="v">market</span> volume +50% · 15m', '─ <span class="v">onchain</span> solana · swap ≥ $250k'], then: '<span class="hl">buy</span> <span class="v">DOGE</span> · 2,000 USD × signals · max 6,000' }
+];
+const MON = [
+  { src: 'X', acct: '@elonmusk', body: 'post references DOGE', read: 'sentiment +0.86 · new', act: 'BUY 48,200 DOGE', hot: true, venue: 'sol' },
+  { src: 'FILINGS', acct: '8-K', body: 'listed company discloses bitcoin purchase', read: 'corporate_purchase · confirmed', act: 'BUY 0.094 BTC', hot: true, venue: 'base' },
+  { src: 'TRUTH', acct: '@realDonaldTrump', body: 'post references Bitcoin', read: 'sentiment +0.71 · new', act: 'BUY $10,000 BTC', hot: true, venue: 'eth' },
+  { src: 'NEWS', acct: 'Reuters · tier 1', body: 'exchange halts withdrawals', read: 'breaking · ETH −0.83', act: 'SHORT ETH 2×', hot: true, venue: 'hl' },
+  { src: 'ONCHAIN', acct: 'solana', body: 'labelled wallet swaps 2.1M JUP · 5m vol +34%', read: 'all(2) within 5m', act: 'BUY 3,000 USDC → JUP', hot: true, venue: 'sol' },
+  { src: 'X', acct: '@elonmusk', body: 'reply mentions DOGE', read: 'sentiment −0.12 · below threshold', act: 'NO ACTION', hot: false },
+  { src: 'NEWS', acct: 'aggregator · tier 3', body: 'analyst expects BTC treasury buy', read: 'speculation · not confirmed', act: 'NO ACTION', hot: false },
+  { src: 'X', acct: '@solana', body: 'post about mainnet upgrade', read: 'sentiment +0.77 · new', act: 'BUY 12.4 SOL', hot: true, venue: 'sol' },
+  { src: 'ONCHAIN', acct: 'ethereum', body: '12,000 ETH moved to exchange', read: 'distribution · no task matched', act: 'NO ACTION', hot: false },
+  { src: 'PREDICT', acct: 'polymarket', body: 'odds move +18 pts on ETF approval', read: 'credibility boost · no task', act: 'NO ACTION', hot: false },
+  { src: 'TRUTH', acct: '@realDonaldTrump', body: 're-post of earlier statement', read: 'novelty repeat · ignored', act: 'NO ACTION', hot: false }
+];
+const ASSETS = { bitcoin: 'BTC', btc: 'BTC', ethereum: 'ETH', ether: 'ETH', eth: 'ETH', solana: 'SOL', sol: 'SOL', dogecoin: 'DOGE', doge: 'DOGE', xrp: 'XRP', ripple: 'XRP', bnb: 'BNB', jupiter: 'JUP', jup: 'JUP', hype: 'HYPE', hyperliquid: 'HYPE' };
+const PEOPLE = [
+  { re: /donald\s*trump|\btrump\b|@realdonaldtrump/i, acct: '@realDonaldTrump', src: 'truth_social' },
+  { re: /elon\s*musk|\bmusk\b|\belon\b|@elonmusk/i, acct: '@elonmusk', src: 'x' },
+  { re: /michael\s*saylor|\bsaylor\b|@saylor/i, acct: '@saylor', src: 'x' },
+  { re: /vitalik|@vitalikbuterin/i, acct: '@VitalikButerin', src: 'x' },
+  { re: /\bcz\b|changpeng|@cz_binance/i, acct: '@cz_binance', src: 'x' }
+];
+
+/* ═══════════════════════════════ router ═══════════════════════════════ */
+function parseHash() {
+  let h = location.hash.replace(/^#/, '') || '/';
+  let [path, qs] = h.split('?'); let anchor = null;
+  if (path.includes('#')) [path, anchor] = path.split('#');
+  const segs = path.split('/').filter(Boolean);
+  return { page: segs[0] || 'home', sub: segs[1] || null, anchor, params: new URLSearchParams(qs || '') };
+}
+let currentPage = null;
+function route() {
+  const r = parseHash();
+  const page = ['home', 'docs', 'app', 'network', 'wallets'].includes(r.page) ? r.page : 'home';
+  $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  $$('.nav-links a').forEach(a => a.classList.toggle('active', a.dataset.nav === page && page !== 'home'));
+  $('#navLinks').classList.remove('open');
+  document.body.classList.toggle('in-app', page === 'app');
+  document.title = 'REFLEX';
+  if (page === 'docs') { Docs.show(r.sub); }
+  else if (page === 'network') { Network.show(); }
+  else if (page === 'wallets') { WalletsPage.show(); }
+  else if (page === 'app') { App.show(r.sub, r.params); }
+  else if (r.anchor) { requestAnimationFrame(() => { const el = document.getElementById(r.anchor); if (el) el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }); }
+  else if (currentPage !== page) window.scrollTo(0, 0);
+  currentPage = page;
+}
+window.addEventListener('hashchange', route);
+
+/* ═══════════════════════════════ nav ═══════════════════════════════ */
+$('#navBurger').addEventListener('click', () => { const open = $('#navLinks').classList.toggle('open'); $('#navBurger').setAttribute('aria-expanded', open); });
+$('#year').textContent = new Date().getFullYear();
+
+/* ═══════════════════════════════ hero cycle ═══════════════════════════════ */
+(() => {
+  if (REDUCED) return;
+  const a = $('#heroIf'), b = $('#heroThen'); let i = 0;
+  setInterval(() => {
+    if (document.hidden || currentPage !== 'home') return;
+    i = (i + 1) % HERO.length;
+    const swap = (el, t) => { el.textContent = t; el.setAttribute('data-text', t); };
+    a.classList.add('glitch'); b.classList.add('glitch');
+    setTimeout(() => { a.classList.add('swap'); b.classList.add('swap'); swap(a, HERO[i][0]); swap(b, HERO[i][1]); requestAnimationFrame(() => requestAnimationFrame(() => { a.classList.remove('swap'); b.classList.remove('swap'); })); }, 260);
+    setTimeout(() => { a.classList.remove('glitch'); b.classList.remove('glitch'); }, 640);
+  }, 5200);
+})();
+
+/* ═══════════════════════════════ monitor (signature) ═══════════════════════════════ */
+const Monitor = (() => {
+  const N = 240, W = 1200, H = 184;
+  const LANES = [
+    { id: 'x', label: 'X', base: 9 }, { id: 'truth_social', label: 'TRUTH', base: 11 }, { id: 'news', label: 'NEWS', base: 14 }, { id: 'filings', label: 'FILINGS', base: 18 },
+    { id: 'telegram', label: 'TG', base: 6 }, { id: 'market', label: 'MARKET', base: 2 }, { id: 'onchain', label: 'ONCHAIN', base: 4 }, { id: 'prediction', label: 'PREDICT', base: 12 }
+  ];
+  const SRC2LANE = { X: 'x', TRUTH: 'truth_social', NEWS: 'news', FILINGS: 'filings', TG: 'telegram', MARKET: 'market', ONCHAIN: 'onchain', PREDICT: 'prediction' };
+  const laneH = H / LANES.length, AMP = laneH * .62;
+  const SPIKE = [.05, .12, .35, .9, 1, .55, -.35, -.5, -.25, .08, .02, 0];
+  const BLIP = [.03, .1, .18, .1, -.08, -.04, 0];
+  const svg = $('#trace'); const labels = $('#laneLabels');
+  const lanes = LANES.map((l, i) => {
+    const cold = document.createElementNS('http://www.w3.org/2000/svg', 'path'); cold.setAttribute('class', 'lane-cold');
+    const hotEl = document.createElementNS('http://www.w3.org/2000/svg', 'path'); hotEl.setAttribute('class', 'lane-hot');
+    if (i) { const sep = document.createElementNS('http://www.w3.org/2000/svg', 'line'); sep.setAttribute('class', 'lane-sep'); sep.setAttribute('x1', 0); sep.setAttribute('x2', W); sep.setAttribute('y1', (i * laneH).toFixed(1)); sep.setAttribute('y2', (i * laneH).toFixed(1)); svg.appendChild(sep); }
+    svg.appendChild(cold); svg.appendChild(hotEl);
+    const row = document.createElement('div'); row.innerHTML = `<i></i><span>${l.label}</span><b>${l.base}ms</b>`; labels.appendChild(row);
+    return { ...l, pts: new Array(N).fill(0), hot: new Array(N).fill(false), queue: [], cold, hotP: hotEl, row, lat: l.base, b: row.querySelector('b') };
+  });
+  const VEN = { sol: { el: '#monP50Sol', lo: 22, hi: 39 }, hl: { el: '#monP50Hl', lo: 61, hi: 97 }, bsc: { el: '#monP50Bsc', lo: 320, hi: 520 }, base: { el: '#monP50Base', lo: 700, hi: 1250 }, eth: { el: '#monP50Eth', lo: 4200, hi: 8600 } };
+  const fmtLat = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms';
+  const lats = Object.fromEntries(Object.keys(VEN).map(k => [k, []])), ingest = []; let last = 0;
+  function draw(l) {
+    const sx = W / (N - 1), base = (LANES.indexOf(LANES.find(x => x.id === l.id)) + .5) * laneH; let d = '', hd = '', run = false;
+    for (let i = 0; i < N; i++) { const x = (i * sx).toFixed(1), y = (base - l.pts[i] * AMP).toFixed(1); d += (i ? 'L' : 'M') + x + ' ' + y; if (l.hot[i]) { hd += (run ? 'L' : 'M') + x + ' ' + y; run = true; } else run = false; }
+    l.cold.setAttribute('d', d); l.hotP.setAttribute('d', hd);
+  }
+  function frame(t) {
+    if (!REDUCED && currentPage === 'home' && !document.hidden && t - last > 40) {
+      last = t;
+      lanes.forEach(l => { l.pts.shift(); l.hot.shift(); if (l.queue.length) { const q = l.queue.shift(); l.pts.push(q.v); l.hot.push(q.hot); } else { l.pts.push((Math.random() - .5) * .12); l.hot.push(false); } draw(l); });
+    }
+    requestAnimationFrame(frame);
+  }
+  function spike(laneId, hot) { const l = lanes.find(x => x.id === laneId); if (!l) return; (hot ? SPIKE : BLIP).forEach(v => l.queue.push({ v: v * (hot ? 1 : .6), hot })); setLat(l, Math.max(1, Math.round(l.base * rnd(.75, 1.35))), hot); }
+  function setLat(l, ms, hot) { l.lat = ms; l.b.textContent = ms + 'ms'; l.row.classList.toggle('hot', !!hot); if (hot) setTimeout(() => l.row.classList.remove('hot'), 1400); ingest.push(ms); if (ingest.length > 24) ingest.shift(); const s = [...ingest].sort((a, b) => a - b); $('#monIngest').textContent = s[Math.floor(s.length / 2)] + 'ms'; }
+  function log(ev, lat) {
+    const ol = $('#monitorLog'); const li = document.createElement('li'); li.className = ev.hot ? 'hot' : 'quiet';
+    li.innerHTML = `<span class="t">${hhmmssms(ev.ts ? new Date(ev.ts) : new Date())}</span><span class="src">${esc(ev.src)}</span><span class="body">${esc(ev.acct)} · ${esc(ev.body)}</span><span class="out">→ ${esc(ev.read)} → <span class="act">${esc(ev.act)}</span></span><span class="lat">${lat ? `${fmtLat(lat)}${ev.venue ? ' · ' + ev.venue : ''}` : '—'}</span>`;
+    ol.prepend(li); while (ol.children.length > 5) ol.lastElementChild.remove();
+    if (ev.hot) setTimeout(() => li.classList.remove('hot'), 1600);
+  }
+  function e2e(lat, venue) { const a = lats[venue]; if (!a) return; a.push(lat); if (a.length > 12) a.shift(); const s = [...a].sort((x, y) => x - y); $(VEN[venue].el).textContent = fmtLat(s[Math.floor(s.length / 2)]); }
+  let idx = 0; const order = MON.map((_, i) => i).sort(() => Math.random() - .5); let realMode = false, lastReal = 0;
+  function fire() {
+    if (realMode && Date.now() - lastReal < 45000) { setTimeout(fire, 5000); return; }
+    const ev = MON[order[idx++ % order.length]]; const laneId = SRC2LANE[ev.src] || 'news';
+    spike(laneId, ev.hot); const v = VEN[ev.venue] || VEN.sol; const lat = Math.round(rnd(v.lo, v.hi)); log(ev, ev.hot ? lat : 0); if (ev.hot) e2e(lat, ev.venue);
+    LANES.filter(l => l.id !== laneId && Math.random() < .22).forEach(l => spike(l.id, false));
+    setTimeout(fire, rnd(3200, 6200));
+  }
+  /* real events from the backend, when there is one */
+  let since = 0; const seen = new Set();
+  async function pollReal() {
+    if (currentPage !== 'home' || document.hidden) return;
+    try {
+      const j = await API.call(`/api/events?since=${since}&limit=20`);
+      (j.status || []).forEach(st => { const l = lanes.find(x => x.id === st.source); if (!l) return; l.row.classList.toggle('down', !st.ok); if (st.ok) setLat(l, st.latency, false); });
+      const fresh = (j.events || []).filter(e => !seen.has(e.id)).sort((a, b) => a.ts - b.ts);
+      fresh.forEach(e => { seen.add(e.id); since = Math.max(since, e.ts); }); if (fresh.length) lastReal = Date.now();
+      fresh.slice(-4).forEach((e, i) => setTimeout(() => { spike(e.source, true); log({ src: LANES.find(l => l.id === e.source)?.label || e.source.toUpperCase(), acct: e.account || '', body: e.summary, read: `${e.entity || '—'} · sentiment ${e.sentiment >= 0 ? '+' : ''}${(e.sentiment ?? 0).toFixed(2)}`, act: 'EVALUATED', hot: true, ts: e.ts }, j.status?.find(s => s.source === e.source)?.latency || 0); }, i * 700));
+      const up = (j.status || []).filter(s => s.ok).length; $('#monSource').textContent = up ? `live · ${up}/8 feeds up` : 'feeds unreachable · synthetic';
+    } catch (e) { }
+  }
+  function init() {
+    lanes.forEach(draw); requestAnimationFrame(frame);
+    if (REDUCED) { lanes.forEach((l, i) => { for (let k = 0; k < N; k++) { l.pts[k] = (Math.random() - .5) * .12; } if (i % 3 === 0) SPIKE.forEach((v, k) => { l.pts[120 + k] = v; l.hot[120 + k] = true; }); draw(l); }); MON.slice(0, 4).forEach(ev => log(ev, 300)); return; }
+    setTimeout(fire, 900);
+    setInterval(() => { $('#monClock').textContent = hhmmss(); }, 1000);
+    API.ready.then(on => { if (!on) return; realMode = true; pollReal(); setInterval(pollReal, 12000); });
+  }
+  return { init, spike, log };
+})();
+
+/* ═══════════════════════════════ prices ═══════════════════════════════ */
+const Prices = {
+  data: { BTC: 68400, ETH: 2150, SOL: 142, DOGE: 0.118, XRP: 0.62, BNB: 590, JUP: 0.41, HYPE: 28.5, USDC: 1 },
+  chg: { BTC: 0, ETH: 0, SOL: 0, DOGE: 0, XRP: 0, BNB: 0, JUP: 0, HYPE: 0 },
+  live: false,
+  ids: { bitcoin: 'BTC', ethereum: 'ETH', solana: 'SOL', dogecoin: 'DOGE', ripple: 'XRP', binancecoin: 'BNB', 'jupiter-exchange-solana': 'JUP', hyperliquid: 'HYPE' },
+  get(sym) { return this.data[sym] ?? this.data['$TOKEN'] ?? (this.data['$TOKEN'] = rnd(0.02, 3)); },
+  async refresh() {
+    try {
+      const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + Object.keys(this.ids).join(',') + '&vs_currencies=usd&include_24hr_change=true', { cache: 'no-store' });
+      if (!r.ok) throw 0; const j = await r.json(); let n = 0;
+      for (const [id, sym] of Object.entries(this.ids)) if (j[id]?.usd) { this.data[sym] = j[id].usd; this.chg[sym] = j[id].usd_24h_change || 0; n++; }
+      this.live = n > 0;
+    } catch (e) { this.live = false; }
+    App.renderTicker();
+  },
+  drift() { // gentle walk so paper P&L moves between refreshes
+    for (const k of ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'BNB', 'JUP', 'HYPE', '$TOKEN']) if (this.data[k]) this.data[k] *= 1 + (Math.random() - .5) * .0016;
+  }
+};
+
+/* ═══════════════════════════════ wallet ═══════════════════════════════ */
+const CHAINS = { '0x1': 'Ethereum', '0x2105': 'Base', '0xa4b1': 'Arbitrum', '0x38': 'BNB Chain', '0x89': 'Polygon', '0xa': 'Optimism', '0xaa36a7': 'Sepolia' };
+const Wallet = {
+  evm: [], // EIP-6963 announcements
+  state: null,
+  discover() {
+    window.addEventListener('eip6963:announceProvider', e => {
+      const d = e.detail; if (!d?.info?.uuid || this.evm.some(p => p.info.uuid === d.info.uuid)) return;
+      this.evm.push(d); if ($('#walletModal').classList.contains('open')) this.renderList();
+    });
+    try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch (e) { }
+  },
+  solProviders() {
+    const out = [];
+    const ph = window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null);
+    if (ph) out.push({ name: 'Phantom', p: ph, icon: null });
+    if (window.backpack?.solana || window.backpack?.isBackpack) out.push({ name: 'Backpack', p: window.backpack.solana || window.backpack, icon: null });
+    if (window.solflare?.isSolflare) out.push({ name: 'Solflare', p: window.solflare, icon: null });
+    if (!out.length && window.solana && !window.solana.isPhantom) out.push({ name: 'Solana wallet', p: window.solana, icon: null });
+    return out;
+  },
+  renderList() {
+    const list = $('#walletList'); list.innerHTML = '';
+    const opt = (name, desc, ready, icon, onclick) => {
+      const b = document.createElement('button'); b.className = 'wopt'; if (!ready) b.disabled = true;
+      b.innerHTML = `${icon ? `<img src="${icon}" alt="">` : `<span class="ico">${esc(name.slice(0, 2).toUpperCase())}</span>`}<span><div class="n">${esc(name)}</div><div class="d">${esc(desc)}</div></span><span class="tag ${ready ? 'ready' : ''}">${ready ? 'detected' : 'not installed'}</span>`;
+      if (ready) b.addEventListener('click', onclick); list.appendChild(b);
+    };
+    let any = false;
+    this.evm.forEach(d => { any = true; opt(d.info.name, 'EVM · Ethereum, Base, Arbitrum', true, d.info.icon, () => this.connectEvm(d.provider, d.info.name, d.info.icon)); });
+    if (!this.evm.length && window.ethereum) { any = true; opt(window.ethereum.isMetaMask ? 'MetaMask' : window.ethereum.isCoinbaseWallet ? 'Coinbase Wallet' : 'Injected wallet', 'EVM · Ethereum, Base, Arbitrum', true, null, () => this.connectEvm(window.ethereum, window.ethereum.isMetaMask ? 'MetaMask' : 'Injected wallet', null)); }
+    this.solProviders().forEach(s => { any = true; opt(s.name, 'Solana', true, null, () => this.connectSol(s.p, s.name)); });
+    if (!this.evm.length && !window.ethereum) opt('MetaMask', 'EVM · Ethereum, Base, Arbitrum', false);
+    if (!this.solProviders().length) opt('Phantom', 'Solana', false);
+    if (!any) { const n = document.createElement('div'); n.className = 'status-line'; n.style.margin = '10px 0 4px'; n.innerHTML = 'No wallet extensions detected in this browser. If you opened this inside a sandboxed preview, open the site directly in your browser and try again.'; list.appendChild(n); }
+  },
+  async connectEvm(provider, name, icon) {
+    try {
+      const accounts = await provider.request({ method: 'eth_requestAccounts' });
+      if (!accounts?.length) throw new Error('No account returned');
+      const address = accounts[0];
+      const chainId = await provider.request({ method: 'eth_chainId' }).catch(() => '0x1');
+      let balance = null; try { const hex = await provider.request({ method: 'eth_getBalance', params: [address, 'latest'] }); balance = parseInt(hex, 16) / 1e18; } catch (e) { }
+      this.state = { kind: 'evm', name, icon, address, chainId, chainName: CHAINS[chainId] || ('chain ' + parseInt(chainId, 16)), balance, unit: chainId === '0x38' ? 'BNB' : chainId === '0x89' ? 'POL' : 'ETH', provider };
+      provider.on?.('accountsChanged', a => { if (!a?.length) return this.disconnect(); this.state.address = a[0]; this.render(); });
+      provider.on?.('chainChanged', c => { this.state.chainId = c; this.state.chainName = CHAINS[c] || ('chain ' + parseInt(c, 16)); this.render(); });
+      await this.onConnected();
+    } catch (e) { toast(e?.code === 4001 ? 'Request rejected in wallet' : 'Could not connect: ' + (e?.message || e)); this.setSub(); }
+  },
+  async connectSol(provider, name) {
+    try {
+      const r = await provider.connect(); const address = (r?.publicKey || provider.publicKey)?.toString();
+      if (!address) throw new Error('No public key returned');
+      let balance = null;
+      try { const res = await fetch('https://api.mainnet-beta.solana.com', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [address] }) }); const j = await res.json(); if (j.result) balance = j.result.value / 1e9; } catch (e) { }
+      this.state = { kind: 'sol', name, icon: null, address, chainId: 'solana', chainName: 'Solana', balance, unit: 'SOL', provider };
+      provider.on?.('disconnect', () => this.disconnect());
+      provider.on?.('accountChanged', pk => { if (!pk) return this.disconnect(); this.state.address = pk.toString(); this.render(); });
+      await this.onConnected();
+    } catch (e) { toast(e?.code === 4001 ? 'Request rejected in wallet' : 'Could not connect: ' + (e?.message || e)); this.setSub(); }
+  },
+  intent: 'signin',
+  async sign(conn, message) {
+    if (conn.kind === 'evm') { const hex = '0x' + [...new TextEncoder().encode(message)].map(b => b.toString(16).padStart(2, '0')).join(''); return conn.provider.request({ method: 'personal_sign', params: [hex, conn.address] }); }
+    const r = await conn.provider.signMessage(new TextEncoder().encode(message), 'utf8'); const sig = r?.signature || r; return btoa(String.fromCharCode(...new Uint8Array(sig)));
+  },
+  setSub(msg) { $('#walletSub').textContent = msg || (this.intent === 'link' ? 'Connect another wallet and sign a short message to link it to this account. No transaction, no gas.' : "Pick a wallet, then sign a short message to prove it's yours. No transaction, no gas, no permissions."); },
+  async onConnected() {
+    const st = this.state; this.setSub(`Check ${st.name} — sign the message to ${this.intent === 'link' ? 'link this wallet' : 'sign in'}…`);
+    try { if (this.intent === 'link' && Auth.user) await Auth.linkWallet(st); else await Auth.signIn(st); this.close(); }
+    catch (e) { toast(e?.code === 4001 ? 'Signature rejected in wallet' : (e?.message || 'Sign-in failed')); this.setSub(); }
+  },
+  render() { Auth.render(); },
+  open(intent = 'signin') { this.intent = intent; this.renderList(); this.setSub(); const acct = intent === 'account' && Auth.user; $('#walletConnectView').classList.toggle('hide', !!acct); $('#walletAccountView').classList.toggle('hide', !acct); $('#walletTitle').firstChild.textContent = acct ? 'Account ' : intent === 'link' ? 'Add a wallet ' : 'Sign in '; if (acct) this.showAccount(); $('#walletModal').classList.add('open'); },
+  close() { $('#walletModal').classList.remove('open'); },
+  showAccount() {
+    const u = Auth.user; if (!u) return;
+    $('#walletAccount').innerHTML = `<div class="row"><span>Account</span><b>${esc(u.id.slice(0, 4))}…${esc(u.id.slice(-4))}</b></div>` + u.wallets.map(w => `<div class="row"><span>${esc(w.label || (w.chain === 'evm' ? 'EVM' : 'Solana'))}${w.is_default ? ' ★' : ''}</span><b style="word-break:break-all;text-align:right">${shortAddr(w.address)}</b></div>`).join('') + `<div class="row"><span>Storage</span><b>${API.on ? (API.info?.storage === 'postgres' ? 'server · postgres' : 'server · memory') : 'this browser'}</b></div>`;
+  }
+};
+$('#navWallet').addEventListener('click', () => Wallet.open(Auth.user ? 'account' : 'signin'));
+$$('#walletModal [data-close]').forEach(el => el.addEventListener('click', () => Wallet.close()));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') Wallet.close(); });
+$('#walletDisconnect').addEventListener('click', () => Auth.signOut());
+$('#walletCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(Auth.defaultWallet()?.address || ''); toast('Address copied'); } catch (e) { toast('Copy failed'); } });
+
+/* ═══════════════════════════════ parser ═══════════════════════════════ */
+const SYSTEM = `You compile plain-English trading rules into JSON for Reflex, an event-driven trading agent. Respond with ONLY a JSON object. No prose, no markdown fences.
+Schema:
+{"name": string (short, e.g. "Trump → BTC"),
+ "when": {"combine": "all"|"any", "within": string|null (e.g. "5m"),
+   "triggers": [{"source": "x"|"truth_social"|"news"|"filings"|"telegram"|"discord"|"market"|"onchain"|"prediction",
+     "account": string|null, "about": string|null, "sentiment": "positive"|"negative"|"any",
+     "event": "breaking"|"corporate_purchase"|"corporate_sale"|"listing"|"hack"|"regulatory"|"statement"|"mention"|null,
+     "metric": "price"|"volume"|"open_interest"|"funding"|"liquidations"|null, "change": string|null (signed percent like "+30%"),
+     "window": "1m"|"5m"|"15m"|"1h"|"24h"|null, "chain": "solana"|"ethereum"|"base"|"bsc"|null, "min_usd": number|null}]},
+ "then": {"type": "buy"|"sell"|"long"|"short"|"close"|"notify", "asset": string, "size": {"kind":"usd"|"pct"|"qty","value": number}, "alt": "short"|null, "scale_by_signals": boolean},
+ "limits": {"fills_per_day": number, "cooldown": string}}
+Rules: Resolve well-known people to handles: Donald Trump → "@realDonaldTrump" with source "truth_social"; Elon Musk → "@elonmusk"; Michael Saylor → "@saylor"; Vitalik Buterin → "@VitalikButerin"; CZ → "@cz_binance". An unspecified account is "@account"; an unspecified token is "$TOKEN". Asset symbols: BTC, ETH, SOL, DOGE, XRP, BNB, JUP, HYPE. A company announcing or disclosing a purchase → source "filings", event "corporate_purchase". "Breaking news" → source "news", event "breaking". Volume or price moves → source "market" with metric, change and window. "Multiple signals at the same time" → combine "any", within "10m", three plausible triggers on the asset (social, market volume, onchain swap), scale_by_signals true. "sell or open a short" → type "sell", alt "short". Default size {"kind":"usd","value":1000}. Default limits {"fills_per_day":1,"cooldown":"6h"}. Never invent a handle for someone you don't recognise.`;
+const Parser = {
+  modelOk: null,
+  async parse(text) {
+    let spec = null, via = 'local';
+    try { spec = await this.model(text); via = 'model'; this.modelOk = true; }
+    catch (e) { this.modelOk = false; spec = this.local(text); }
+    this.normalize(spec); App.renderParserStatus(); return { spec, via };
+  },
+  async model(text) {
+    if (API.on && API.info?.model) { const j = await API.call('/api/parse', { method: 'POST', body: { text }, timeout: 20000 }); if (!j.spec?.when || !j.spec?.then) throw new Error('bad spec'); return j.spec; }
+    if (API.on) throw new Error('no model on server');
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, system: SYSTEM, messages: [{ role: 'user', content: text }] }) });
+    clearTimeout(t); if (!res.ok) throw new Error('model ' + res.status);
+    const data = await res.json(); const raw = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
+    const clean = raw.replace(/```json|```/g, '').trim(); const start = clean.indexOf('{'); const end = clean.lastIndexOf('}');
+    const spec = JSON.parse(clean.slice(start, end + 1)); if (!spec.when || !spec.then) throw new Error('bad spec'); return spec;
+  },
+  local(text) {
+    const t = text.trim().replace(/\s+/g, ' ');
+    let cond = t, act = '';
+    let m = t.match(/^(?:if|when|whenever)\s+(.+?)\s*(?:,\s*(?:then\s+)?|\s+then\s+|\s*(?:→|->|=>)\s*)(.+)$/i);
+    if (m) { cond = m[1]; act = m[2]; }
+    else { const i = t.toLowerCase().indexOf(' then '); if (i > 0) { cond = t.slice(0, i); act = t.slice(i + 6); } else { const j = t.indexOf('→'); if (j > 0) { cond = t.slice(0, j); act = t.slice(j + 1); } } }
+    cond = cond.replace(/^(if|when|whenever)\s+/i, '').trim(); act = act.replace(/^then\s+/i, '').trim();
+    const asset = s => { const d = s.match(/\$([A-Za-z]{2,10})\b/); if (d) return d[1].toUpperCase(); for (const k of Object.keys(ASSETS).sort((a, b) => b.length - a.length)) if (new RegExp('\\b' + k + '\\b', 'i').test(s)) return ASSETS[k]; if (/\b(a|the|that|this) (token|coin|asset)\b|\bit\b/i.test(s)) return '$TOKEN'; return null; };
+    const sentiment = s => /positiv|bullish|prais|endors|support|favourabl|favorabl|pump|moon|good/i.test(s) ? 'positive' : /negativ|bearish|critic|attack|dismiss|fud|slam|bad|crash/i.test(s) ? 'negative' : 'any';
+    const windowOf = s => { const w = s.match(/(\d+|one|two|three|five|ten|fifteen|thirty)\s*[- ]?(m\b|min|minute|h\b|hour)/i); if (!w) return null; const n = { one: 1, two: 2, three: 3, five: 5, ten: 10, fifteen: 15, thirty: 30 }[w[1].toLowerCase()] || +w[1]; return n + (/^h/i.test(w[2]) ? 'h' : 'm'); };
+    const trig = s => {
+      const tr = { source: 'x', account: null, about: asset(s), sentiment: sentiment(s), event: null, metric: null, change: null, window: null, chain: null, min_usd: null };
+      if (/volume|price|open interest|funding|liquidation/i.test(s) && /\d+\s*%|percent/i.test(s)) {
+        tr.source = 'market'; tr.metric = /volume/i.test(s) ? 'volume' : /open interest/i.test(s) ? 'open_interest' : /funding/i.test(s) ? 'funding' : /liquidation/i.test(s) ? 'liquidations' : 'price';
+        const p = s.match(/(\d+(?:\.\d+)?)\s*%/); const neg = /drop|fall|decreas|down|dump|decline/i.test(s); tr.change = (neg ? '-' : '+') + (p ? p[1] : '30') + '%'; tr.window = windowOf(s) || '5m'; tr.sentiment = 'any'; return tr;
+      }
+      if (/whale|on-?chain|wallet|transfer|swap|bridge/i.test(s)) { tr.source = 'onchain'; tr.chain = /solana|sol\b/i.test(s) ? 'solana' : /base\b/i.test(s) ? 'base' : /bsc|bnb/i.test(s) ? 'bsc' : 'ethereum'; tr.event = /swap|buy|bought/i.test(s) ? 'swap' : 'transfer'; const u = s.match(/\$\s?([\d,.]+)\s*(k|m)?/i); if (u) tr.min_usd = parseFloat(u[1].replace(/,/g, '')) * (u[2]?.toLowerCase() === 'm' ? 1e6 : u[2]?.toLowerCase() === 'k' ? 1e3 : 1); tr.sentiment = 'any'; return tr; }
+      if (/compan|corporat|firm|treasury|8-k|filing/i.test(s) && /announc|disclos|buy|bought|purchas|acquir|add/i.test(s)) { tr.source = 'filings'; tr.event = /sell|sold|dispos/i.test(s) ? 'corporate_sale' : 'corporate_purchase'; tr.about = tr.about || 'BTC'; tr.sentiment = 'any'; return tr; }
+      if (/breaking|news|headline|report|announce|regulat|hack|exploit|listing/i.test(s) && !/@|post|tweet/i.test(s)) { tr.source = 'news'; tr.event = /hack|exploit/i.test(s) ? 'hack' : /regulat|sec\b|lawsuit|ban/i.test(s) ? 'regulatory' : /listing|lists/i.test(s) ? 'listing' : 'breaking'; if (tr.sentiment === 'any' && /affect|hit|harm/i.test(s)) tr.sentiment = 'negative'; return tr; }
+      const h = s.match(/@([A-Za-z0-9_]{2,30})/); const person = PEOPLE.find(p => p.re.test(s));
+      if (h) tr.account = '@' + h[1]; else if (person) { tr.account = person.acct; tr.source = person.src; } else tr.account = '@account';
+      if (/telegram/i.test(s)) tr.source = 'telegram'; if (/discord/i.test(s)) tr.source = 'discord';
+      tr.event = tr.sentiment === 'any' ? 'mention' : 'statement'; return tr;
+    };
+    let when;
+    if (/multiple|several|three|stack|combin|at the same time|simultaneous/i.test(cond) && /signal/i.test(cond)) {
+      const a = asset(cond) || asset(act) || 'DOGE';
+      when = { combine: 'any', within: '10m', triggers: [{ source: 'x', account: '@elonmusk', about: a, sentiment: 'positive', event: 'statement' }, { source: 'market', about: a, metric: 'volume', change: '+50%', window: '15m', sentiment: 'any' }, { source: 'onchain', chain: 'solana', event: 'swap', about: a, min_usd: 250000, sentiment: 'any' }] };
+    } else {
+      const clauses = cond.split(/\s+and\s+(?=.*?(?:volume|price|whale|wallet|transfer|swap|@|news|post))/i).map(s => s.trim()).filter(Boolean);
+      const triggers = (clauses.length ? clauses : [cond]).map(trig);
+      if (triggers.length > 1) triggers.forEach(x => { if (!x.about) x.about = triggers.find(y => y.about)?.about || '$TOKEN'; });
+      when = { combine: 'all', within: triggers.length > 1 ? (triggers.find(x => x.window)?.window || '5m') : null, triggers };
+    }
+    const type = /\bshort\b/i.test(act) && !/\bsell\b/i.test(act) ? 'short' : /\b(sell|dump|exit|close)\b/i.test(act) ? (/\bclose\b/i.test(act) ? 'close' : 'sell') : /\blong\b/i.test(act) ? 'long' : /notify|alert|tell me|ping/i.test(act) ? 'notify' : 'buy';
+    const alt = type === 'sell' && /\bshort\b/i.test(act) ? 'short' : null;
+    const asst = asset(act) || when.triggers.find(x => x.about)?.about || '$TOKEN';
+    let size = { kind: 'usd', value: 1000 };
+    const u = act.match(/\$\s?([\d,]+(?:\.\d+)?)\s*(k|m)?\b/i); const pc = act.match(/(\d+(?:\.\d+)?)\s*%/); const q = act.match(/(\d+(?:\.\d+)?)\s*(btc|eth|sol|doge|xrp|bnb|jup|hype)\b/i);
+    if (u) size = { kind: 'usd', value: parseFloat(u[1].replace(/,/g, '')) * (u[2]?.toLowerCase() === 'k' ? 1e3 : u[2]?.toLowerCase() === 'm' ? 1e6 : 1) };
+    else if (pc) size = { kind: 'pct', value: +pc[1] }; else if (q) size = { kind: 'qty', value: +q[1] };
+    if (/larger|bigger|size up|scale/i.test(act)) size.value = Math.max(size.value, 2000);
+    const first = when.triggers[0];
+    const name = when.triggers.length > 1 ? `${asst} · ${when.triggers.length} signals → ${type.toUpperCase()} ${asst}` : `${first.account || first.source} → ${type.toUpperCase()} ${asst}`;
+    return { name, when, then: { type, asset: asst, size, alt, scale_by_signals: when.combine === 'any' && when.triggers.length > 1 }, limits: { fills_per_day: 1, cooldown: '6h' } };
+  },
+  normalize(s) {
+    s.when = s.when || { triggers: [] }; s.when.combine = s.when.combine || 'all'; s.when.within = s.when.within || null;
+    if (!Array.isArray(s.when.triggers) || !s.when.triggers.length) s.when.triggers = [{ source: 'x', account: '@account', about: '$TOKEN', sentiment: 'any' }];
+    s.when.triggers.forEach(t => { t.sentiment = t.sentiment || 'any'; if (t.about) t.about = String(t.about).toUpperCase().replace(/^\$?/, t.about.startsWith('$') ? '$' : ''); if (t.about && t.about !== '$TOKEN' && ASSETS[t.about.toLowerCase()]) t.about = ASSETS[t.about.toLowerCase()]; });
+    s.then = s.then || {}; s.then.type = s.then.type || 'buy'; s.then.asset = (s.then.asset || s.when.triggers.find(t => t.about)?.about || '$TOKEN').toUpperCase();
+    if (s.then.asset !== '$TOKEN' && ASSETS[s.then.asset.toLowerCase()]) s.then.asset = ASSETS[s.then.asset.toLowerCase()];
+    if (!s.then.size || !s.then.size.value) s.then.size = { kind: 'usd', value: 1000 };
+    s.limits = Object.assign({ fills_per_day: 1, cooldown: '6h' }, s.limits || {});
+    s.name = s.name || `${s.when.triggers[0].account || s.when.triggers[0].source} → ${s.then.type.toUpperCase()} ${s.then.asset}`;
+  }
+};
+
+/* ═══════════════════════════════ engine ═══════════════════════════════ */
+const Engine = {
+  tasks: [], activity: [], positions: [], fillsToday: 0, ws: null, live: false, timer: null, tickMs: 0,
+  server: false, feedSeen: new Set(), pollTimer: null, status: [],
+  applyState(st) {
+    this.tasks = st.tasks || []; this.activity = st.activity || []; this.positions = st.positions || []; this.settingsFromServer = st.settings;
+    const day = new Date().toDateString(); this.fillsToday = this.activity.filter(a => a.fill && new Date(a.ts).toDateString() === day).length;
+    const feed = [...(st.feed || [])].reverse().filter(f => !this.feedSeen.has(f.id));
+    feed.forEach(f => { this.feedSeen.add(f.id); const o = f.outcome || {}; App.renderFeedItem(f, o.kind === 'fired' ? `<span class="act">TRIGGERED</span> ${o.tasks.map(esc).join(', ')}` : `no action · ${esc(o.why || '')}`, o.kind === 'fired', true); if (o.kind === 'fired') { (o.tasks || []).forEach(n => { const t = this.tasks.find(x => x.spec.name === n); if (t) { t.state = 'fired'; setTimeout(() => { if (t.state === 'fired') { t.state = 'armed'; App.renderTasks(); } }, 4000); Network.fired(t.id); } }); toast(`Fired: ${o.tasks.join(', ')}`); } else Network.event(f.source); });
+    App.renderTasks(); App.renderActivity(); App.renderPositions();
+  },
+  async loadServer() {
+    const { state } = await API.call('/api/state'); this.server = true; this.feedSeen = new Set((state.feed || []).map(f => f.id)); this.tasks = state.tasks || []; this.activity = state.activity || []; this.positions = state.positions || [];
+    const day = new Date().toDateString(); this.fillsToday = this.activity.filter(a => a.fill && new Date(a.ts).toDateString() === day).length;
+    $('#feed').innerHTML = ''; [...(state.feed || [])].reverse().forEach(f => { const o = f.outcome || {}; App.renderFeedItem(f, o.kind === 'fired' ? `<span class="act">TRIGGERED</span> ${(o.tasks || []).map(esc).join(', ')}` : `no action · ${esc(o.why || '')}`, o.kind === 'fired', true); });
+    if (state.settings) Object.assign(App.settings, state.settings);
+  },
+  async poll() {
+    if (!this.server || currentPage !== 'app' || document.hidden) return;
+    try { const r = await API.call('/api/tick', { timeout: 25000 }); this.status = r.status || []; if (r.prices) { Object.assign(Prices.data, r.prices); Prices.live = true; App.renderTicker(); } this.applyState(r.state); App.renderSrcGrid(); $('#feedSourceLbl').textContent = `server · ${this.status.filter(x => x.ok).length}/8 feeds · evaluated ${hhmmss()}`; }
+    catch (e) { $('#feedSourceLbl').textContent = 'server · poll failed · retrying'; }
+  },
+  startPolling() { if (this.pollTimer) return; const loop = async () => { await this.poll(); this.pollTimer = setTimeout(loop, 6000); }; loop(); },
+  async action(body) { const { state } = await API.call('/api/state', { method: 'POST', body }); this.applyState(state); },
+  async load() {
+    if (API.on && Auth.user) { try { await this.loadServer(); return; } catch (e) { toast('Could not load account state: ' + e.message); } }
+    this.server = false;
+    this.tasks = (await Store.get('reflex:tasks')) || []; this.activity = (await Store.get('reflex:activity')) || []; this.positions = (await Store.get('reflex:positions')) || [];
+    this.tasks.forEach(t => { if (t.state === 'fired' || t.state === 'executing') t.state = 'armed'; });
+    const day = new Date().toDateString(); this.fillsToday = this.activity.filter(a => a.fill && new Date(a.ts).toDateString() === day).length;
+  },
+  save() { if (this.server) return; Store.set('reflex:tasks', this.tasks); Store.set('reflex:activity', this.activity.slice(0, 200)); Store.set('reflex:positions', this.positions); },
+  armed() { return this.tasks.filter(t => t.state === 'armed' || t.state === 'fired'); },
+  start() { if (this.timer) return; const loop = () => { this.tick(); this.timer = setTimeout(loop, REDUCED ? 9000 : rnd(3800, 7200)); }; this.timer = setTimeout(loop, 1400); setInterval(() => { Prices.drift(); App.renderPositions(); }, 2500); },
+  /* ── event generation (paper) ── */
+  prime: [],
+  nudge(ms) { if (!this.timer || this.live) return; clearTimeout(this.timer); const loop = () => { this.tick(); this.timer = setTimeout(loop, REDUCED ? 9000 : rnd(3800, 7200)); }; this.timer = setTimeout(loop, ms || 2200); },
+  genEvent() {
+    const armed = this.armed();
+    let primed = null; while (this.prime.length && !primed) { const id = this.prime.shift(); primed = armed.find(t => t.id === id) || null; }
+    if (primed || (armed.length && Math.random() < .62)) {
+      const strong = !!primed;
+      const task = primed || pick(armed), trs = task.spec.when.triggers, tr = strong ? (trs.find((t, i) => !(task.hits || []).some(h => h.i === i)) || pick(trs)) : pick(trs);
+      const ev = { ts: Date.now(), source: tr.source, account: tr.account || null, entity: tr.about === '$TOKEN' ? pick(['JUP', 'SOL', 'DOGE']) : (tr.about || pick(['BTC', 'ETH', 'SOL', 'DOGE'])), confidence: (strong || Math.random() < .78) ? rnd(.63, .98) : rnd(.4, .59), sentiment: rnd(-1, 1), event_type: tr.event || 'statement', novelty: (strong || Math.random() < .85) ? 'new' : 'repeat', tier: (strong || Math.random() < .75) ? 1 : 3 };
+      if (tr.source === 'market') { const want = parseFloat(tr.change) || 30; ev.metric = tr.metric || 'volume'; ev.change = (want < 0 ? -1 : 1) * rnd(Math.abs(want) * .5, Math.abs(want) * 1.6); ev.window = tr.window || '5m'; ev.summary = `${ev.metric} ${ev.change > 0 ? '+' : ''}${ev.change.toFixed(1)}% over ${ev.window}`; ev.confidence = .99; }
+      else if (tr.source === 'onchain') { ev.chain = tr.chain || 'solana'; ev.usd = rnd((tr.min_usd || 100000) * .4, (tr.min_usd || 100000) * 3); ev.summary = `labelled wallet ${tr.event === 'transfer' ? 'moved' : 'swapped'} ${fmtUsd(ev.usd)} of ${ev.entity}`; ev.confidence = .97; }
+      else if (tr.source === 'filings') { const spec = Math.random() < .3; ev.event_type = spec ? 'speculation' : 'corporate_purchase'; ev.summary = spec ? `report expects a ${ev.entity} treasury purchase` : `8-K discloses a ${ev.entity} purchase`; ev.account = spec ? 'tier-3 outlet' : '8-K'; ev.confidence = spec ? rnd(.3, .55) : rnd(.85, .99); ev.sentiment = spec ? .2 : .8; }
+      else if (tr.source === 'news') { ev.account = ev.tier === 1 ? pick(['Reuters', 'Bloomberg', 'AP']) : 'aggregator'; ev.event_type = tr.event || 'breaking'; ev.summary = pick([`${ev.event_type} story on ${ev.entity}`, `headline names ${ev.entity}`, `wire report affecting ${ev.entity}`]); }
+      else { ev.summary = pick([`post references ${ev.entity}`, `reply mentions ${ev.entity}`, `quote-post about ${ev.entity}`, `post about ${ev.entity} with chart`]); if (ev.novelty === 'repeat') ev.summary = `re-post of earlier ${ev.entity} statement`; }
+      if (tr.sentiment === 'positive' && (strong || Math.random() < .68)) ev.sentiment = rnd(.4, .95); if (tr.sentiment === 'negative' && (strong || Math.random() < .68)) ev.sentiment = rnd(-.95, -.4);
+      if (strong && tr.source === 'filings') { ev.event_type = 'corporate_purchase'; ev.summary = `8-K discloses a ${ev.entity} purchase`; ev.account = '8-K'; ev.confidence = rnd(.85, .99); ev.sentiment = .8; }
+      return ev;
+    }
+    const g = pick([
+      { source: 'x', account: '@elonmusk', entity: 'DOGE', sentiment: rnd(-.3, .95), summary: 'post references DOGE' },
+      { source: 'truth_social', account: '@realDonaldTrump', entity: 'BTC', sentiment: rnd(-.2, .9), summary: 'post references Bitcoin' },
+      { source: 'news', account: 'Reuters', entity: 'ETH', sentiment: rnd(-.9, .3), summary: 'wire report on exchange operations', event_type: 'breaking' },
+      { source: 'onchain', account: 'ethereum', entity: 'ETH', sentiment: 0, summary: '12,000 ETH moved to exchange', chain: 'ethereum', usd: 26e6, event_type: 'transfer' },
+      { source: 'market', account: 'aggregate', entity: 'SOL', sentiment: 0, summary: 'volume +22.4% over 5m', metric: 'volume', change: 22.4, window: '5m' },
+      { source: 'x', account: '@solana', entity: 'SOL', sentiment: rnd(.3, .9), summary: 'post about network upgrade' },
+      { source: 'prediction', account: 'polymarket', entity: 'BTC', sentiment: .3, summary: 'odds move +9 pts on ETF decision' },
+      { source: 'filings', account: '8-K', entity: 'BTC', sentiment: .8, summary: '8-K discloses a BTC purchase', event_type: 'corporate_purchase' }
+    ]);
+    return Object.assign({ ts: Date.now(), confidence: rnd(.6, .98), event_type: 'statement', novelty: 'new', tier: 1 }, g);
+  },
+  /* ── matching ── */
+  matchTrigger(ev, tr) {
+    const srcOk = ev.source === tr.source || (tr.source === 'x' && ev.source === 'truth_social') || (tr.source === 'news' && ev.source === 'filings') || (tr.source === 'filings' && ev.source === 'news');
+    if (!srcOk) return { hit: false, why: null };
+    if (tr.account && tr.account !== '@account' && (ev.account || '').toLowerCase().replace('@', '') !== tr.account.toLowerCase().replace('@', '')) return { hit: false, why: null };
+    if (tr.about && tr.about !== '$TOKEN' && ev.entity !== tr.about) return { hit: false, why: null };
+    if (ev.confidence < .6) return { hit: false, why: `confidence ${ev.confidence.toFixed(2)} below threshold` };
+    if (ev.novelty === 'repeat') return { hit: false, why: 'novelty repeat · ignored' };
+    if (tr.source === 'market') { const want = parseFloat(tr.change) || 0; const ok = want >= 0 ? (ev.change || 0) >= want : (ev.change || 0) <= want; return ok ? { hit: true, why: `${ev.metric} ${ev.change > 0 ? '+' : ''}${ev.change.toFixed(1)}% ≥ ${tr.change}` } : { hit: false, why: `${ev.metric} ${ev.change > 0 ? '+' : ''}${(ev.change || 0).toFixed(1)}% · below ${tr.change}` }; }
+    if (tr.source === 'onchain') { if (tr.min_usd && (ev.usd || 0) < tr.min_usd) return { hit: false, why: `${fmtUsd(ev.usd || 0)} below min ${fmtUsd(tr.min_usd)}` }; return { hit: true, why: `${tr.event || 'event'} ${fmtUsd(ev.usd || 0)}` }; }
+    if (tr.event === 'corporate_purchase' && ev.event_type !== 'corporate_purchase') return { hit: false, why: `${ev.event_type} · not a confirmed purchase` };
+    if (tr.source === 'news' && ev.tier > 2) return { hit: false, why: 'source tier 3 · below min_tier' };
+    const s = ev.sentiment ?? 0;
+    if (tr.sentiment === 'positive' && s < .35) return { hit: false, why: `sentiment ${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(2)} · below positive threshold` };
+    if (tr.sentiment === 'negative' && s > -.35) return { hit: false, why: `sentiment ${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(2)} · not negative enough` };
+    return { hit: true, why: `sentiment ${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(2)} · ${ev.novelty}` };
+  },
+  evaluate(ev) {
+    const out = []; const now = Date.now();
+    for (const task of this.armed()) {
+      const w = task.spec.when; const win = durMs(w.within) || 3e5; task.hits = (task.hits || []).filter(h => now - h.ts < win);
+      let touched = false, hitNow = false, why = null;
+      w.triggers.forEach((tr, i) => { const r = this.matchTrigger(ev, tr); if (r.why) touched = true; if (r.hit) { hitNow = true; why = r.why; task.hits = task.hits.filter(h => h.i !== i); task.hits.push({ i, ts: now, why: r.why }); } else if (r.why && !why) why = r.why; });
+      if (!touched) continue;
+      const satisfied = w.combine === 'any' ? hitNow : w.triggers.every((_, i) => task.hits.some(h => h.i === i));
+      const signals = task.hits.length;
+      if (!satisfied) { out.push({ task, fired: false, why: hitNow ? `${signals}/${w.triggers.length} conditions met · waiting` : why }); continue; }
+      const cd = durMs(task.spec.limits.cooldown); if (task.lastFill && now - task.lastFill < cd) { out.push({ task, fired: false, why: 'conditions met · in cooldown' }); continue; }
+      const day = new Date().toDateString(); const fillsToday = this.activity.filter(a => a.fill && a.taskId === task.id && new Date(a.ts).toDateString() === day).length;
+      if (fillsToday >= (task.spec.limits.fills_per_day || 1)) { out.push({ task, fired: false, why: 'conditions met · daily fill limit reached' }); continue; }
+      const mult = task.spec.then.scale_by_signals ? Math.max(1, signals) : 1;
+      out.push({ task, fired: true, why, mult }); task.hits = [];
+    }
+    return out;
+  },
+  /* ── execution (paper) ── */
+  execute(task, ev, mult, why) {
+    const th = task.spec.then; const asset = th.asset === '$TOKEN' ? ev.entity : th.asset; const settings = App.settings;
+    let usd = th.size.kind === 'usd' ? th.size.value : th.size.kind === 'pct' ? (Wallet.state?.balance ? Wallet.state.balance * Prices.get(Wallet.state.unit) : 25000) * th.size.value / 100 : th.size.value * Prices.get(asset);
+    usd = Math.min(usd * mult, settings.maxTaskSize || 1e9);
+    const mid = Prices.get(asset); const slip = Math.min(0.004, 0.0004 + usd / 2e7) * (Math.random() * .8 + .6);
+    let type = th.type; const pos = this.positions.find(p => p.asset === asset);
+    if (type === 'sell' && !pos) type = th.alt || 'sell';
+    if (type === 'sell' && !pos) return this.record(task, ev, why, `no ${asset} position to sell`, false);
+    if (type === 'close' && !pos) return this.record(task, ev, why, `no ${asset} position to close`, false);
+    const maxSlip = (task.spec.limits.max_slippage || .5) / 100; if (slip > maxSlip) return this.record(task, ev, why, `quoted slippage ${(slip * 100).toFixed(2)}% > max ${(maxSlip * 100).toFixed(2)}% · skipped`, false);
+    const price = mid * (1 + (type === 'buy' || type === 'long' ? slip : -slip)); const chain = type === 'short' || task.venue === 'hyperliquid' ? 'hl' : task.venue === 'jupiter' || (task.venue === 'auto' && ['SOL', 'JUP', 'DOGE', 'BONK'].includes(asset)) ? 'sol' : Wallet.state?.chainId === '0x2105' ? 'base' : Wallet.state?.chainId === '0x38' ? 'bsc' : (task.venue === 'auto' ? 'base' : 'eth'); const LAT = { sol: [22, 39], hl: [61, 97], bsc: [320, 520], base: [700, 1250], eth: [4200, 8600] }[chain]; const lat = Math.round(rnd(LAT[0], LAT[1]));
+    if (task.mode === 'live' && !this.live) return this.record(task, ev, why, `${type.toUpperCase()} ${asset} ${fmtUsd(usd)} · would execute · no engine connected`, false, lat);
+    let qty, side;
+    if (type === 'buy' || type === 'long') { qty = usd / price; side = 'long'; const p = pos && pos.side === 'long' ? pos : null; if (p) { p.entry = (p.entry * p.qty + price * qty) / (p.qty + qty); p.qty += qty; } else this.positions.push({ id: uid('pos'), asset, side, qty, entry: price, venue: task.venue, taskId: task.id }); }
+    else if (type === 'short') { qty = usd / price; side = 'short'; this.positions.push({ id: uid('pos'), asset, side, qty, entry: price, venue: 'hyperliquid', taskId: task.id }); }
+    else { qty = type === 'close' ? pos.qty : Math.min(pos.qty, th.size.kind === 'pct' ? pos.qty * th.size.value / 100 : usd / price); side = 'close'; pos.qty -= qty; if (pos.qty <= 1e-9) this.positions = this.positions.filter(p => p !== pos); }
+    task.lastFill = Date.now(); task.fills = (task.fills || 0) + 1; task.state = 'fired'; setTimeout(() => { if (task.state === 'fired') { task.state = 'armed'; App.renderTasks(); } }, 4000);
+    this.fillsToday++;
+    const fill = `${type.toUpperCase()} ${fmtQty(qty, asset)} @ ${fmtPx(price)}${mult > 1 ? ` · ×${mult} signals` : ''}`;
+    this.record(task, ev, why, fill, true, lat, { type, asset, qty, price, usd, slip, venue: task.venue });
+    toast(`${task.spec.name}: ${fill}`); Network.fired(task.id);
+  },
+  record(task, ev, why, decision, fill, lat, meta) {
+    this.activity.unshift({ id: uid('act'), ts: Date.now(), taskId: task.id, task: task.spec.name, event: `${ev.source} · ${ev.account || ''} · ${ev.summary}`, decision: why || '', fill: fill ? decision : null, skipped: fill ? null : (decision === why ? 'skipped' : decision), lat: lat || null, meta: meta || null });
+    this.activity = this.activity.slice(0, 200); this.save(); App.renderActivity(); App.renderTasks(); App.renderPositions();
+  },
+  processEvent(ev, opts = {}) {
+    const results = this.evaluate(ev);
+    const fired = results.filter(r => r.fired);
+    fired.forEach(r => { if (this.live && opts.fromWs) this.record(r.task, ev, r.why, 'triggered · awaiting engine fill', false); else this.execute(r.task, ev, r.mult, r.why); });
+    results.filter(r => !r.fired).forEach(r => { if (/conditions met|waiting/.test(r.why)) this.record(r.task, ev, r.why, r.why, false); });
+    const armed = this.armed();
+    let outcome;
+    if (fired.length) outcome = `<span class="act">TRIGGERED</span> ${fired.map(r => esc(r.task.spec.name)).join(', ')}`;
+    else if (results.length) outcome = `no action · ${esc(results[0].why)}`;
+    else outcome = armed.length ? 'no action · no armed task matches' : 'no action · no armed tasks';
+    App.renderFeedItem(ev, outcome, fired.length > 0, opts.fromWs);
+  },
+  tick() { if (this.live || this.server || currentPage !== 'app' || document.hidden) return; this.processEvent(this.genEvent()); },
+  /* ── live engine over WebSocket ── */
+  connectLive(url) {
+    try { this.ws?.close(); } catch (e) { }
+    const st = $('#engineStatus'); st.className = 'status-line'; st.innerHTML = `Connecting to <b>${esc(url)}</b>…`;
+    let ws; try { ws = new WebSocket(url); } catch (e) { st.className = 'status-line err'; st.innerHTML = `<b>Invalid endpoint.</b> Use a wss:// URL.`; return; }
+    this.ws = ws;
+    ws.onopen = () => { this.live = true; st.className = 'status-line ok'; st.innerHTML = `<b>Connected.</b> Streaming events from ${esc(url)}.`; ws.send(JSON.stringify({ type: 'subscribe', tasks: this.armed().map(t => t.spec) })); App.renderMode(); $('#feedSourceLbl').textContent = 'live · engine stream'; toast('Engine connected'); };
+    ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } if (d.type === 'event') { d.ts = d.ts ? +new Date(d.ts) : Date.now(); d.confidence = d.confidence ?? .9; d.novelty = d.novelty || 'new'; d.tier = d.tier || 1; this.processEvent(d, { fromWs: true }); } else if (d.type === 'fill') { const task = this.tasks.find(t => t.id === d.task || t.spec.name === d.task) || { id: d.task, spec: { name: d.task || 'engine' } }; const fill = `${String(d.side || 'buy').toUpperCase()} ${fmtQty(+d.qty || 0, d.asset || '')} @ ${fmtPx(+d.price || 0)}`; if (d.side === 'buy' || d.side === 'long' || d.side === 'short') this.positions.push({ id: uid('pos'), asset: d.asset, side: d.side === 'short' ? 'short' : 'long', qty: +d.qty, entry: +d.price, venue: d.venue, taskId: task.id }); this.fillsToday++; this.record(task, { source: 'engine', account: d.venue || '', summary: 'fill reported' }, 'engine fill', fill, true, d.latency_ms, d); toast(`${task.spec.name}: ${fill}`); } else if (d.type === 'status') { st.innerHTML = `<b>Connected.</b> Sources: ${esc(Object.entries(d.sources || {}).map(([k, v]) => `${k} ${v}`).join(' · '))}`; } };
+    ws.onerror = () => { st.className = 'status-line err'; st.innerHTML = `<b>Could not connect.</b> Check the URL and that the engine allows this origin.`; };
+    ws.onclose = () => { if (this.live) toast('Engine disconnected · back to paper'); this.live = false; this.ws = null; App.renderMode(); $('#feedSourceLbl').textContent = 'paper · simulated stream'; if (st.className.includes('ok')) { st.className = 'status-line'; st.textContent = 'Disconnected. Using paper simulator.'; } };
+  },
+  disconnectLive() { try { this.ws?.close(); } catch (e) { } this.ws = null; this.live = false; App.renderMode(); },
+  kill() { if (this.server) { this.action({ action: 'kill' }).then(() => toast('Kill switch · every task paused')); return; } let n = 0; this.tasks.forEach(t => { if (t.state === 'armed' || t.state === 'fired') { t.state = 'paused'; n++; } }); try { this.ws?.send(JSON.stringify({ type: 'kill' })); } catch (e) { } this.save(); App.renderTasks(); toast(n ? `Kill switch: ${n} task${n > 1 ? 's' : ''} paused, session key revoked` : 'Kill switch: nothing was armed'); }
+};
+
+/* ═══════════════════════════════ docs ═══════════════════════════════ */
+const Docs = {
+  inited: false,
+  show(sub) {
+    if (!this.inited) { this.inited = true; this.spy(); $('#docsTocBtn').addEventListener('click', () => $('#docsSide').classList.toggle('open')); $$('#docsSide a').forEach(a => a.addEventListener('click', () => $('#docsSide').classList.remove('open'))); }
+    if (sub) { requestAnimationFrame(() => { const el = document.getElementById('doc-' + sub); if (el) { el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); this.setActive(sub); } }); }
+    else if (currentPage !== 'docs') window.scrollTo(0, 0);
+  },
+  setActive(sub) { $$('#docsSide a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/docs/' + sub)); },
+  spy() {
+    const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) this.setActive(e.target.id.replace('doc-', '')); }); }, { rootMargin: '-20% 0px -70% 0px' });
+    $$('.doc').forEach(s => io.observe(s));
+  }
+};
+
+/* ═══════════════════════════════ app ═══════════════════════════════ */
+const App = {
+  inited: false, settings: { dailyLoss: 500, maxTaskSize: 10000, engineUrl: '' }, draft: null, view: 'tasks',
+  async init() {
+    if (this.inited) return; this.inited = true;
+    const s = await Store.get('reflex:settings'); if (s) Object.assign(this.settings, s);
+    $('#dailyLoss').value = this.settings.dailyLoss; $('#maxTaskSize').value = this.settings.maxTaskSize; $('#engineUrl').value = this.settings.engineUrl || '';
+    await Engine.load();
+    RULES.forEach(r => { const b = document.createElement('button'); b.textContent = r.title; b.addEventListener('click', () => { $('#nlInput').value = r.text; this.parse(); }); $('#nlExamples').appendChild(b); });
+    $('#parseBtn').addEventListener('click', () => this.parse());
+    $('#nlInput').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); this.parse(); } });
+    $('#armBtn').addEventListener('click', () => this.arm('armed'));
+    $('#saveDraftBtn').addEventListener('click', () => this.arm('draft'));
+    $('#killBtn').addEventListener('click', () => Engine.kill());
+    $('#settingsConnect').addEventListener('click', () => Wallet.open('signin'));
+    $('#settingsDisconnect').addEventListener('click', () => Auth.signOut());
+    $('#signinNoteBtn').addEventListener('click', () => Wallet.open('signin'));
+    $('#addWalletBtn').addEventListener('click', () => { if (!Auth.user) return Wallet.open('signin'); Wallet.open('link'); });
+    $('#walletsList').addEventListener('click', e => { const b = e.target.closest('button[data-wact]'); if (!b) return; const id = b.dataset.id; if (b.dataset.wact === 'default') Auth.updateWallet(id, { is_default: true }); else if (b.dataset.wact === 'copy') { navigator.clipboard.writeText(b.dataset.addr).then(() => toast('Address copied')).catch(() => { }); } else if (b.dataset.wact === 'remove') { if (confirm('Remove this wallet from your account?')) Auth.removeWallet(id); } });
+    $('#walletsList').addEventListener('change', e => { const i = e.target.closest('input[data-wlabel]'); if (i) Auth.updateWallet(i.dataset.wlabel, { label: i.value.trim() || 'Wallet' }); });
+    this.renderBackend();
+    $('#engineConnect').addEventListener('click', () => { const url = $('#engineUrl').value.trim(); this.settings.engineUrl = url; Store.set('reflex:settings', this.settings); if (!url) { Engine.disconnectLive(); $('#engineStatus').textContent = 'Using paper simulator.'; return; } Engine.connectLive(url); });
+    $('#saveLimits').addEventListener('click', () => { this.settings.dailyLoss = +$('#dailyLoss').value || 0; this.settings.maxTaskSize = +$('#maxTaskSize').value || 1; Store.set('reflex:settings', this.settings); if (Engine.server) Engine.action({ action: 'settings', settings: { dailyLoss: this.settings.dailyLoss, maxTaskSize: this.settings.maxTaskSize } }); $('#limitsStatus').innerHTML = '<b>Saved.</b>'; setTimeout(() => $('#limitsStatus').textContent = '', 2000); });
+    $('#resetData').addEventListener('click', async () => { if (!confirm('Delete all tasks, activity and positions?')) return; if (Engine.server) { await Engine.action({ action: 'reset' }); $('#feed').innerHTML = ''; toast('Account data cleared'); return; } Engine.tasks = []; Engine.activity = []; Engine.positions = []; Engine.fillsToday = 0; await Store.del('reflex:tasks'); await Store.del('reflex:activity'); await Store.del('reflex:positions'); $('#feed').innerHTML = ''; this.renderAll(); toast('All data cleared'); });
+    $('#taskList').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (!b) return; this.taskAction(b.dataset.act, b.dataset.id); });
+    this.renderAll(); this.renderParserStatus(); Wallet.render(); this.renderWallets(); this.renderWalletSelect(); this.renderSrcGrid();
+    if (this.settings.engineUrl) Engine.connectLive(this.settings.engineUrl);
+    Prices.refresh(); setInterval(() => Prices.refresh(), 60000);
+    Engine.start(); if (Engine.server) Engine.startPolling();
+  },
+  async show(sub, params) {
+    await this.init();
+    const view = ['activity', 'settings', 'wallets'].includes(sub) ? sub : 'tasks'; this.view = view;
+    $$('#page-app .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === view));
+    ['tasks', 'activity', 'wallets', 'settings'].forEach(v => $('#view-' + v).classList.toggle('hide', v !== view));
+    if (view === 'wallets') this.renderWallets();
+    if (Engine.server) Engine.poll();
+    if (params?.get('rule') != null) { const r = RULES[+params.get('rule')]; if (r) { $('#nlInput').value = r.text; this.parse(); history.replaceState(null, '', '#/app'); } }
+    window.scrollTo(0, 0);
+  },
+  async parse() {
+    const text = $('#nlInput').value.trim(); const st = $('#parseStatus');
+    if (!text) { st.className = 'status-line err'; st.innerHTML = '<b>Write a rule first.</b>'; return; }
+    $('#parseBtn').disabled = true; st.className = 'status-line'; st.textContent = 'Reading…';
+    const { spec, via } = await Parser.parse(text);
+    $('#parseBtn').disabled = false; this.draft = spec;
+    st.className = 'status-line ok'; st.innerHTML = `<b>Compiled</b> · ${via === 'model' ? 'model' : 'local parser'}`;
+    this.renderParsed(spec, via); $('#parsedBox').classList.remove('hide'); $('#taskName').value = spec.name;
+    $('#sizeUsd').value = spec.then.size.kind === 'usd' ? spec.then.size.value : spec.then.size.kind === 'pct' ? Math.round(250 * spec.then.size.value) : Math.round(spec.then.size.value * Prices.get(spec.then.asset));
+    $('#fillsPerDay').value = spec.limits.fills_per_day || 1; $('#cooldown').value = ['0', '5m', '30m', '1h', '6h', '24h'].includes(spec.limits.cooldown) ? spec.limits.cooldown : '6h';
+    $('#venue').value = spec.then.type === 'short' || spec.then.type === 'long' ? 'hyperliquid' : 'auto';
+    $('#armStatus').textContent = '';
+  },
+  renderParsed(s, via) {
+    const trig = t => { const bits = [`source <span class="v">${esc(t.source)}</span>`]; if (t.account) bits.push(`account <span class="v">${esc(t.account)}</span>`); if (t.about) bits.push(`about <span class="v">${esc(t.about)}</span>`); if (t.event && t.source !== 'market' && t.source !== 'onchain') bits.push(`event <span class="v">${esc(t.event)}</span>`); if (t.metric) bits.push(`${esc(t.metric)} <span class="v">${esc(t.change)}</span> · window <span class="v">${esc(t.window || '5m')}</span>`); if (t.chain) bits.push(`chain <span class="v">${esc(t.chain)}</span>${t.event ? ` · event <span class="v">${esc(t.event)}</span>` : ''}${t.min_usd ? ` · ≥ <span class="v">${fmtUsd(t.min_usd)}</span>` : ''}`); if (t.source !== 'market' && t.source !== 'onchain') bits.push(`sentiment <span class="v">${esc(t.sentiment)}</span>`); return bits.join(' · '); };
+    const w = s.when; const th = s.then;
+    const size = th.size.kind === 'usd' ? fmtUsd(th.size.value) : th.size.kind === 'pct' ? th.size.value + '% of balance' : th.size.value + ' ' + th.asset;
+    let html = `<span class="src">compiled by <b>${via === 'model' ? 'claude-sonnet-4-6' : 'local parser'}</b></span>`;
+    if (w.triggers.length > 1) html += `<div class="kv"><span class="k kw">when</span><span><span class="v">${esc(w.combine)}</span>${w.within ? ` · within <span class="v">${esc(w.within)}</span>` : ''}${w.triggers.map(t => `<span class="sub">${trig(t)}</span>`).join('')}</span></div>`;
+    else html += `<div class="kv"><span class="k kw">when</span><span>${trig(w.triggers[0])}</span></div>`;
+    html += `<div class="kv"><span class="k kt">then</span><span><span class="hl">${esc(th.type)}</span> <span class="v">${esc(th.asset)}</span> · ${esc(size)}${th.alt ? ` · else <span class="hl">${esc(th.alt)}</span>` : ''}${th.scale_by_signals ? ' · <span class="v">× signals</span>' : ''}</span></div>`;
+    html += `<div class="kv"><span class="k">limits</span><span>${s.limits.fills_per_day} / day · cooldown ${esc(s.limits.cooldown)}</span></div>`;
+    $('#parsedView').innerHTML = html;
+  },
+  arm(state) {
+    if (!this.draft) return; const st = $('#armStatus');
+    const mode = $('#taskMode').value;
+    if (API.on && !Auth.user) { st.className = 'status-line err'; st.innerHTML = '<b>Sign in to save this task.</b>'; Wallet.open('signin'); return; }
+    if (state === 'armed' && mode === 'live' && !Auth.user) { st.className = 'status-line err'; st.innerHTML = '<b>Sign in with a wallet to arm a live task.</b>'; Wallet.open('signin'); return; }
+    const spec = JSON.parse(JSON.stringify(this.draft));
+    spec.name = $('#taskName').value.trim() || spec.name;
+    spec.then.size = { kind: 'usd', value: Math.max(1, +$('#sizeUsd').value || 1000) };
+    spec.limits = { fills_per_day: Math.max(1, +$('#fillsPerDay').value || 1), cooldown: $('#cooldown').value, max_slippage: +$('#maxSlip').value };
+    if (spec.then.size.value > this.settings.maxTaskSize) { st.className = 'status-line err'; st.innerHTML = `<b>Size exceeds your account max of ${fmtUsd(this.settings.maxTaskSize)}.</b> Change it in Settings.`; return; }
+    const walletId = $('#taskWallet').value || Auth.defaultWallet()?.id || null;
+    const task = { id: uid('tsk'), spec, mode, venue: $('#venue').value, walletId, state, created: Date.now(), fills: 0, lastFill: null, hits: [] };
+    if (Engine.server) { Engine.action({ action: 'upsert_task', task }).then(() => Engine.poll()).catch(e => toast('Save failed: ' + e.message)); } else { Engine.tasks.unshift(task); Engine.save(); }
+    this.renderTasks();
+    if (state === 'armed' && !Engine.live && !Engine.server) { const n = spec.when.combine === 'all' ? spec.when.triggers.length : 1; for (let i = 0; i < n; i++) Engine.prime.push(task.id); Engine.nudge(rnd(2400, 4000)); }
+    try { Engine.ws?.send(JSON.stringify({ type: 'subscribe', tasks: Engine.armed().map(t => t.spec) })); } catch (e) { }
+    st.className = 'status-line ok'; st.innerHTML = state === 'armed' ? `<b>Armed.</b> ${mode === 'live' ? 'Live fills are recorded as would-execute until an execution adapter is configured on the backend.' : Engine.server ? 'Evaluated on the server against live feeds.' : 'Watching now.'}` : '<b>Saved as draft.</b>';
+    toast(state === 'armed' ? `Armed: ${spec.name}` : `Draft saved: ${spec.name}`);
+    $('#parsedBox').classList.add('hide'); $('#nlInput').value = ''; this.draft = null; $('#parseStatus').textContent = '';
+    Monitor && ($('#monArmed').textContent = Engine.armed().length + ' armed');
+  },
+  taskAction(act, id) {
+    const t = Engine.tasks.find(x => x.id === id); if (!t) return;
+    if (act === 'pause') t.state = 'paused';
+    else if (act === 'arm') { if (t.mode === 'live' && !Auth.user) { toast('Sign in with a wallet to arm a live task'); Wallet.open('signin'); return; } t.state = 'armed'; t.hits = []; }
+    else if (act === 'mode') { if (t.mode === 'paper' && !Auth.user) { toast('Sign in with a wallet to switch to live'); Wallet.open('signin'); return; } t.mode = t.mode === 'paper' ? 'live' : 'paper'; }
+    else if (act === 'delete') { Engine.tasks = Engine.tasks.filter(x => x !== t); }
+    if (Engine.server) { (act === 'delete' ? Engine.action({ action: 'delete_task', id }) : Engine.action({ action: 'set_task_state', id, state: t.state, mode: t.mode })).catch(e => toast('Update failed: ' + e.message)); }
+    Engine.save(); this.renderTasks();
+    try { Engine.ws?.send(JSON.stringify({ type: 'subscribe', tasks: Engine.armed().map(x => x.spec) })); } catch (e) { }
+  },
+  renderAll() { this.renderTasks(); this.renderActivity(); this.renderPositions(); this.renderTicker(); this.renderMode(); },
+  async onAuthChange() {
+    if (!this.inited) return;
+    $('#feed').innerHTML = ''; Engine.feedSeen = new Set();
+    await Engine.load(); if (Engine.server) Engine.startPolling(); else $('#feedSourceLbl').textContent = API.on ? 'sign in to evaluate on the server' : 'paper · simulated stream';
+    this.renderAll(); this.renderWallets(); this.renderWalletSelect(); this.renderBackend(); Auth.render(); Network.fetchData(true); if (WalletsPage.inited) WalletsPage.render();
+  },
+  renderWallets() {
+    const list = $('#walletsList'); if (!list) return; const u = Auth.user;
+    $('#walletCount').textContent = u ? `${u.wallets.length} linked` : 'not signed in';
+    if (!u) { list.innerHTML = `<div class="empty">Sign in with a wallet to start an account, then link as many wallets as you like.<span class="mono">EVM · Solana · one account</span></div>`; return; }
+    list.innerHTML = u.wallets.map(w => `<div class="wallet-row"><div class="chip ${w.chain}">${w.chain === 'evm' ? 'EVM' : 'SOL'}</div><div><div class="lbl"><input data-wlabel="${esc(w.id)}" value="${esc(w.label || '')}" aria-label="Wallet label" maxlength="40"><button class="star ${w.is_default ? 'on' : ''}" data-wact="default" data-id="${esc(w.id)}" title="Default for ${w.chain === 'evm' ? 'EVM' : 'Solana'} tasks">★</button></div><div class="addr">${esc(w.address)}${w.is_default ? ` · default ${w.chain === 'evm' ? 'EVM' : 'Solana'}` : ''}</div></div><div class="acts"><button data-wact="copy" data-id="${esc(w.id)}" data-addr="${esc(w.address)}">copy</button><button data-wact="remove" data-id="${esc(w.id)}">remove</button></div></div>`).join('');
+  },
+  renderWalletSelect() {
+    const sel = $('#taskWallet'); if (!sel) return; const u = Auth.user; const cur = sel.value;
+    sel.innerHTML = `<option value="">${u ? 'Default wallet' : 'Sign in to pick a wallet'}</option>` + (u ? u.wallets.map(w => `<option value="${esc(w.id)}">${esc(w.label || 'Wallet')} · ${w.chain === 'evm' ? 'EVM' : 'SOL'} · ${shortAddr(w.address)}${w.is_default ? ' ★' : ''}</option>`).join('') : '');
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  },
+  renderSrcGrid() {
+    const g = $('#srcGrid'); if (!g) return; const ids = ['x', 'truth_social', 'news', 'filings', 'telegram', 'market', 'onchain', 'prediction']; const L = { x: 'x', truth_social: 'truth', news: 'news', filings: 'sec', telegram: 'tg', market: 'mkt', onchain: 'chain', prediction: 'odds' };
+    g.innerHTML = ids.map(id => { const st = Engine.status.find(x => x.source === id); const cls = !Engine.server ? 'ok' : st?.ok ? (st.count ? 'hot' : 'ok') : ''; return `<span class="${cls}" data-l="${L[id]}" title="${id}${st ? ` · ${st.ok ? st.latency + 'ms' : (st.note || 'down')}` : ' · simulated'}"></span>`; }).join('');
+  },
+  renderBackend() {
+    const el = $('#backendStatus'); if (!el) return;
+    if (API.on) { const i = API.info || {}; el.className = 'status-line ok'; el.innerHTML = `<b>Server engine · ${location.host}</b> · storage ${i.storage === 'postgres' ? 'Postgres' : 'in-memory (set DATABASE_URL to persist)'} · model ${i.model ? 'on' : 'off (set ANTHROPIC_API_KEY)'} · X feed ${i.x ? 'on' : 'off (set X_BEARER_TOKEN)'}${Auth.user ? '' : ' · <b>sign in</b> to store tasks'}`; }
+    else { el.className = 'status-line'; el.innerHTML = /^https?:/.test(location.protocol) ? '<b>No backend at this origin.</b> Tasks run in the browser simulator. Deploy the API folder alongside this page to get real feeds.' : '<b>Standalone file.</b> Tasks run in the browser simulator and save to this browser.'; }
+  },
+  _seen: new Set(),
+  renderTasks() {
+    const list = $('#taskList'); const ts = Engine.tasks; const armed = Engine.armed().length;
+    $('#taskCount').textContent = `${armed} armed · ${ts.length} total`; $('#monArmed').textContent = armed + ' armed';
+    if (!ts.length) { list.innerHTML = `<div class="empty">No tasks yet. Describe a reflex in New task, or start from an example.<span class="mono">IF something happens → THEN execute</span></div>`; return; }
+    list.innerHTML = ts.map(t => {
+      const s = t.spec, w = s.when, th = s.then;
+      const size = th.size.kind === 'usd' ? fmtUsd(th.size.value) : th.size.kind === 'pct' ? th.size.value + '%' : th.size.value + ' ' + th.asset;
+      const trLine = tr => [tr.source, tr.account, tr.about, tr.metric ? `${tr.metric} ${tr.change} / ${tr.window}` : null, tr.chain ? `${tr.chain} ${tr.event || ''}` : null, tr.source !== 'market' && tr.source !== 'onchain' && tr.sentiment !== 'any' ? tr.sentiment : null].filter(Boolean).map(esc).join(' · ');
+      const whenLine = w.triggers.length > 1 ? `${esc(w.combine)}${w.within ? ' · within ' + esc(w.within) : ''}${w.triggers.map(tr => `<span class="sub">${trLine(tr)}</span>`).join('')}` : trLine(w.triggers[0]);
+      const st = t.state === 'fired' ? 'fired' : t.state;
+      const isNew = !this._seen.has(t.id); this._seen.add(t.id);
+      return `<div class="task ${t.state === 'fired' ? 'fired' : ''} ${isNew ? 'new' : ''}" data-id="${t.id}">
+        <div class="top"><span class="st ${st}"><span class="dot"></span>${st}</span><span class="name">${esc(s.name)}</span>
+          <span class="acts">${t.state === 'armed' || t.state === 'fired' ? `<button data-act="pause" data-id="${t.id}">pause</button>` : `<button data-act="arm" data-id="${t.id}">arm</button>`}<button data-act="mode" data-id="${t.id}" title="Switch mode">${t.mode === 'paper' ? '→ live' : '→ paper'}</button><button data-act="delete" data-id="${t.id}">✕</button></span></div>
+        <div class="body"><div class="kv"><span class="k kw">when</span><span class="v">${whenLine}</span></div><div class="kv"><span class="k kt">then</span><span><span class="v">${esc(th.type)} ${esc(th.asset)}</span> · ${esc(size)}${th.alt ? ' · else ' + esc(th.alt) : ''}${th.scale_by_signals ? ' · × signals' : ''}</span></div></div>
+        <div class="foot"><span>mode <b>${t.mode}</b></span>${t.walletId && Auth.user ? `<span>wallet <b>${esc(Auth.user.wallets.find(w => w.id === t.walletId)?.label || 'default')}</b></span>` : ''}<span>venue <b>${esc(t.venue)}</b></span><span>fills <b>${t.fills || 0}</b></span>${t.lastFill ? `<span>last <b>${hhmmss(new Date(t.lastFill))}</b></span>` : ''}<span>${s.limits.fills_per_day}/day · cd ${esc(s.limits.cooldown)}</span></div>
+      </div>`;
+    }).join('');
+  },
+  renderFeedItem(ev, outcome, match, ws) {
+    const ul = $('#feed'); const li = document.createElement('li'); li.className = (match ? 'match ' : '') + (ws ? 'ws' : '');
+    li.innerHTML = `<span class="t">${hhmmssms(new Date(ev.ts || Date.now()))}</span><span class="src">${esc(ev.source)}</span>${ev.account ? esc(ev.account) + ' · ' : ''}${esc(ev.summary || '')}${ev.sentiment != null && ev.source !== 'market' && ev.source !== 'onchain' ? ` · ${ev.sentiment >= 0 ? '+' : '−'}${Math.abs(ev.sentiment).toFixed(2)}` : ''}<span class="o">→ ${outcome}</span>`;
+    ul.prepend(li); while (ul.children.length > 40) ul.lastElementChild.remove();
+    this.renderKpis();
+  },
+  renderPositions() {
+    const ul = $('#positions'); const ps = Engine.positions; let pnl = 0;
+    if (!ps.length) ul.innerHTML = '<li style="color:var(--ash-2)">No open positions</li>';
+    else ul.innerHTML = ps.map(p => { const cur = Prices.get(p.asset); const d = (cur - p.entry) * p.qty * (p.side === 'short' ? -1 : 1); pnl += d; const pct = (cur / p.entry - 1) * 100 * (p.side === 'short' ? -1 : 1); return `<li><span class="a">${p.side === 'short' ? 'SHORT ' : ''}${esc(p.asset)} <span class="q">${fmtQty(p.qty, '')}</span></span><span class="pnl ${d >= 0 ? 'up' : 'dn'}">${fmtUsd(d)} <span class="q">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span></span><span class="q">entry ${fmtPx(p.entry)} · now ${fmtPx(cur)}</span><span class="q" style="text-align:right">${esc(p.venue || 'auto')}</span></li>`; }).join('');
+    const k = $('#kpiPnl'); const txt = fmtUsd(pnl); const changed = k.textContent !== txt; k.textContent = txt; k.className = 'n ' + (pnl > 0 ? 'up' : pnl < 0 ? 'dn' : '') + (changed ? ' tick' : ''); if (changed) setTimeout(() => k.classList.remove('tick'), 260);
+    this.renderKpis();
+  },
+  renderKpis() { $('#kpiFills').textContent = Engine.fillsToday; },
+  renderActivity() {
+    const tb = $('#activityBody'); const a = Engine.activity; $('#actCount').textContent = `${a.filter(x => x.fill).length} fills · ${a.length} evaluations`;
+    $('#activityEmpty').classList.toggle('hide', a.length > 0);
+    tb.innerHTML = a.slice(0, 120).map(x => `<tr><td>${hhmmss(new Date(x.ts))}</td><td class="b">${esc(x.task)}</td><td>${esc(x.event)}</td><td>${esc(x.decision)}</td><td class="${x.fill ? 'fill' : ''}">${esc(x.fill || x.skipped || '')}</td><td>${x.lat ? (x.lat >= 1000 ? (x.lat / 1000).toFixed(1) + 's' : x.lat + 'ms') : '—'}</td></tr>`).join('');
+  },
+  renderTicker() {
+    $('#ticker').innerHTML = ['BTC', 'ETH', 'SOL', 'DOGE'].map(s => { const c = Prices.chg[s] || 0; return `<span>${s}<b>${fmtPx(Prices.data[s])}</b> <span class="${c >= 0 ? 'up' : 'dn'}">${Prices.live ? (c >= 0 ? '+' : '') + c.toFixed(1) + '%' : ''}</span></span>`; }).join('') + (Prices.live ? '' : '<span style="color:var(--ash-2)">cached</span>');
+  },
+  renderMode() { const b = $('#modeBadge'); const live = Engine.live || Engine.server; b.classList.toggle('live', live); $('#modeLabel').textContent = Engine.live ? 'Live engine' : Engine.server ? 'Server' : 'Paper'; },
+  renderParserStatus() { const el = $('#parserStatus'); if (!el) return; el.className = 'status-line ' + (Parser.modelOk === true ? 'ok' : Parser.modelOk === false ? '' : ''); el.innerHTML = Parser.modelOk === true ? '<b>Model parser: claude-sonnet-4-6 · ok</b>' : Parser.modelOk === false ? (API.on ? '<b>No model on the server</b> · set ANTHROPIC_API_KEY, using the local parser' : '<b>Model unavailable from this origin</b> · using the local parser') : 'Model parser: used on first parse, local fallback if unreachable.'; }
+};
+
+/* ═══════════════════════════════ landing rule cards ═══════════════════════════════ */
+$('#ruleCards').innerHTML = RULES.map((r, i) => `<button class="rule" data-rule="${i}" style="--i:${i}"><span class="open">OPEN IN APP →</span><span class="fire" aria-hidden="true"><i></i>FIRED</span><div class="title">${esc(r.title)}</div><div class="kv"><span class="k kw">when</span><span>${r.when.map((l, j) => j && r.when.length > 2 ? `<span class="sub">${l.replace(/^─ /, '')}</span>` : (j ? `<span style="display:block">${l}</span>` : l)).join('')}</span></div><div class="kv"><span class="k kt">then</span><span>${r.then}</span></div></button>`).join('');
+$('#ruleCards').addEventListener('click', e => { const b = e.target.closest('[data-rule]'); if (b) location.hash = '#/app?rule=' + b.dataset.rule; });
+
+/* ═══════════════════════════════ local wallets (vault) ═══════════════════════════════ */
+const Libs = {
+  loaded: {},
+  load(name, url, test) { if (test()) return Promise.resolve(); if (this.loaded[name]) return this.loaded[name]; this.loaded[name] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = () => res(); sc.onerror = () => { delete this.loaded[name]; rej(new Error('Could not load ' + name)); }; document.head.appendChild(sc); }); return this.loaded[name]; },
+  ethers() { return this.load('ethers', 'https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js', () => !!window.ethers); },
+  nacl() { return this.load('nacl', 'https://cdnjs.cloudflare.com/ajax/libs/tweetnacl/1.0.3/nacl-fast.min.js', () => !!window.nacl); }
+};
+const B58 = (() => {
+  const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  return {
+    enc(bytes) { let z = 0; while (z < bytes.length && bytes[z] === 0) z++; let n = 0n; for (const b of bytes) n = n * 256n + BigInt(b); let s = ''; while (n > 0n) { s = A[Number(n % 58n)] + s; n /= 58n; } return '1'.repeat(z) + s; },
+    dec(str) { let n = 0n; for (const c of str) { const i = A.indexOf(c); if (i < 0) throw new Error('bad base58'); n = n * 58n + BigInt(i); } const out = []; while (n > 0n) { out.unshift(Number(n % 256n)); n /= 256n; } let z = 0; while (z < str.length && str[z] === '1') { out.unshift(0); z++; } return new Uint8Array(out); }
+  };
+})();
+const Vault = {
+  key: null, data: null,
+  b64: b => btoa(String.fromCharCode(...new Uint8Array(b))), unb64: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+  async derive(pass, salt) { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); },
+  async enc(text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, new TextEncoder().encode(text)); return { iv: this.b64(iv), ct: this.b64(ct) }; },
+  async dec(o) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.unb64(o.iv) }, this.key, this.unb64(o.ct)); return new TextDecoder().decode(pt); },
+  async exists() { return !!(await Store.get('reflex:vault')); },
+  async unlock(pass) {
+    let v = await Store.get('reflex:vault');
+    if (!v) { const salt = crypto.getRandomValues(new Uint8Array(16)); this.key = await this.derive(pass, salt); v = { salt: this.b64(salt), check: await this.enc('reflex-vault-ok'), items: [] }; await Store.set('reflex:vault', v); this.data = v; return 'created'; }
+    this.key = await this.derive(pass, this.unb64(v.salt));
+    try { if (await this.dec(v.check) !== 'reflex-vault-ok') throw 0; } catch (e) { this.key = null; throw new Error('Wrong passphrase'); }
+    this.data = v; return 'unlocked';
+  },
+  lock() { this.key = null; this.data = null; },
+  async save() { await Store.set('reflex:vault', this.data); },
+  async add(chain, address, secret, label) { const item = { id: uid('lw'), chain, address, label, enc: await this.enc(secret), created: Date.now() }; this.data.items.push(item); await this.save(); return item; },
+  async secret(item) { return this.dec(item.enc); },
+  async remove(id) { this.data.items = this.data.items.filter(i => i.id !== id); await this.save(); },
+  async create(chain) {
+    if (chain === 'evm') { await Libs.ethers(); const w = ethers.Wallet.createRandom(); return this.add('evm', w.address, w.privateKey, 'EVM wallet ' + (this.data.items.filter(i => i.chain === 'evm').length + 1)); }
+    await Libs.nacl(); const kp = nacl.sign.keyPair(); return this.add('sol', B58.enc(kp.publicKey), B58.enc(kp.secretKey), 'Solana wallet ' + (this.data.items.filter(i => i.chain === 'sol').length + 1));
+  },
+  async import(chain, raw, label) {
+    raw = raw.trim();
+    if (chain === 'evm') { await Libs.ethers(); let w; if (/^(0x)?[0-9a-fA-F]{64}$/.test(raw)) w = new ethers.Wallet(raw.startsWith('0x') ? raw : '0x' + raw); else if (raw.split(/\s+/).length >= 12) w = ethers.Wallet.fromPhrase(raw); else throw new Error('Paste a 64-hex private key or a 12/24-word seed phrase'); if (this.data.items.some(i => i.address.toLowerCase() === w.address.toLowerCase())) throw new Error('That wallet is already in the vault'); return this.add('evm', w.address, w.privateKey, label || 'Imported EVM'); }
+    await Libs.nacl(); let sk; if (raw.startsWith('[')) sk = Uint8Array.from(JSON.parse(raw)); else sk = B58.dec(raw);
+    if (sk.length === 32) sk = nacl.sign.keyPair.fromSeed(sk).secretKey; if (sk.length !== 64) throw new Error('Solana secret key must be 64 bytes (base58 or JSON array)');
+    const kp = nacl.sign.keyPair.fromSecretKey(sk); const address = B58.enc(kp.publicKey);
+    if (this.data.items.some(i => i.address === address)) throw new Error('That wallet is already in the vault'); return this.add('sol', address, B58.enc(sk), label || 'Imported Solana');
+  },
+  /* a provider shim so local wallets can sign in / link exactly like an extension wallet */
+  async conn(item) {
+    const secret = await this.secret(item);
+    if (item.chain === 'evm') { await Libs.ethers(); const w = new ethers.Wallet(secret); return { kind: 'evm', name: item.label, address: item.address, chainId: '0x1', chainName: 'Ethereum', unit: 'ETH', local: true, provider: { request: async ({ method, params }) => { if (method === 'personal_sign') return w.signMessage(ethers.getBytes(params[0])); if (method === 'eth_accounts' || method === 'eth_requestAccounts') return [item.address]; if (method === 'eth_chainId') return '0x1'; throw new Error('unsupported ' + method); }, on() { } } }; }
+    await Libs.nacl(); const sk = B58.dec(secret); return { kind: 'sol', name: item.label, address: item.address, chainId: 'solana', chainName: 'Solana', unit: 'SOL', local: true, provider: { signMessage: async bytes => ({ signature: nacl.sign.detached(bytes, sk) }), connect: async () => ({ publicKey: item.address }), on() { } } };
+  },
+  async balance(item) {
+    try {
+      if (item.chain === 'evm') { const r = await fetch('https://cloudflare-eth.com', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [item.address, 'latest'] }) }); const j = await r.json(); return (parseInt(j.result, 16) / 1e18).toFixed(4) + ' ETH'; }
+      const r = await fetch('https://api.mainnet-beta.solana.com', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [item.address] }) }); const j = await r.json(); return (j.result.value / 1e9).toFixed(4) + ' SOL';
+    } catch (e) { return null; }
+  }
+};
+const WalletsPage = {
+  inited: false,
+  async show() {
+    window.scrollTo(0, 0);
+    if (!this.inited) {
+      this.inited = true;
+      $('#vaultUnlock').addEventListener('click', () => this.unlock()); $('#vaultPass').addEventListener('keydown', e => { if (e.key === 'Enter') this.unlock(); });
+      $('#vaultLockBtn').addEventListener('click', () => { Vault.lock(); this.render(); });
+      $('#wCreateEvm').addEventListener('click', () => this.create('evm')); $('#wCreateSol').addEventListener('click', () => this.create('sol'));
+      $('#wImportBtn').addEventListener('click', () => { $('#importBox').classList.toggle('hide'); $('#impSecret').focus(); }); $('#impCancel').addEventListener('click', () => { $('#importBox').classList.add('hide'); $('#impSecret').value = ''; });
+      $('#impGo').addEventListener('click', () => this.import());
+      $('#localWallets').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (b) this.action(b.dataset.act, b.dataset.id, b); });
+      $('#localWallets').addEventListener('change', async e => { const i = e.target.closest('input[data-label]'); if (i) { const it = Vault.data.items.find(x => x.id === i.dataset.label); if (it) { it.label = i.value.trim() || it.label; await Vault.save(); } } });
+      $('#extWallets').addEventListener('click', e => { const b = e.target.closest('button[data-ext]'); if (!b) return; if (b.dataset.ext === 'remove' && confirm('Unlink this wallet from your account?')) Auth.removeWallet(b.dataset.id).then(() => this.render()); if (b.dataset.ext === 'add') Wallet.open(Auth.user ? 'link' : 'signin'); });
+    }
+    const has = await Vault.exists();
+    $('#vaultTitle').textContent = has ? 'Unlock your wallet vault' : 'Create your wallet vault';
+    $('#vaultDesc').textContent = has ? 'Enter the passphrase that encrypts your keys in this browser.' : 'Choose a passphrase. It encrypts every key you create or import here (AES-256, in this browser only). There is no reset: if you lose it, export your keys first.';
+    $('#vaultUnlock').innerHTML = (has ? 'Unlock' : 'Create vault') + ' <span class="arrow">→</span>';
+    this.render();
+  },
+  async unlock() {
+    const pass = $('#vaultPass').value; const st = $('#vaultStatus'); if (pass.length < 8) { st.className = 'status-line err'; st.innerHTML = '<b>Use at least 8 characters.</b>'; return; }
+    st.className = 'status-line'; st.textContent = 'Deriving key…';
+    try { const r = await Vault.unlock(pass); $('#vaultPass').value = ''; st.textContent = ''; toast(r === 'created' ? 'Vault created' : 'Vault unlocked'); this.render(); }
+    catch (e) { st.className = 'status-line err'; st.innerHTML = `<b>${esc(e.message)}</b>`; }
+  },
+  async create(chain) { const st = $('#wStatus'); st.textContent = 'Generating…'; try { const it = await Vault.create(chain); st.textContent = ''; toast(`Created ${it.label}`); this.render(); } catch (e) { st.className = 'status-line err'; st.innerHTML = `<b>${esc(e.message)}</b>`; } },
+  async import() { const st = $('#impStatus'); st.className = 'status-line'; st.textContent = 'Importing…'; try { const it = await Vault.import($('#impChain').value, $('#impSecret').value, $('#impLabel').value.trim()); $('#impSecret').value = ''; $('#impLabel').value = ''; $('#importBox').classList.add('hide'); st.textContent = ''; toast(`Imported ${it.label}`); this.render(); } catch (e) { st.className = 'status-line err'; st.innerHTML = `<b>${esc(e.message)}</b>`; } },
+  async action(act, id, btn) {
+    const it = Vault.data.items.find(x => x.id === id); if (!it) return; const card = btn.closest('.wcard');
+    if (act === 'copy') { navigator.clipboard.writeText(it.address).then(() => toast('Address copied')).catch(() => { }); }
+    else if (act === 'export') {
+      if (card.querySelector('.secret')) { card.querySelector('.secret').remove(); return; }
+      const secret = await Vault.secret(it); const box = document.createElement('div'); box.className = 'secret';
+      box.innerHTML = `<div class="warn">Anyone with this key controls the wallet. Never paste it into a site you don't trust.</div><code>${esc(secret)}</code><div class="row"><button class="btn btn-secondary btn-sm" data-x="copy">Copy key</button><button class="btn btn-secondary btn-sm" data-x="dl">Download ${it.chain === 'evm' ? 'keystore (.json)' : 'keypair (.json)'}</button><button class="btn btn-ghost btn-sm" data-x="hide">Hide</button></div>`;
+      box.addEventListener('click', async e => { const b = e.target.closest('button[data-x]'); if (!b) return; if (b.dataset.x === 'hide') box.remove(); else if (b.dataset.x === 'copy') navigator.clipboard.writeText(secret).then(() => toast('Key copied')); else if (b.dataset.x === 'dl') { let text, name; if (it.chain === 'evm') { const pass = prompt('Passphrase to encrypt the keystore file (standard Ethereum keystore, importable into MetaMask / Rabby / geth):'); if (!pass) return; b.textContent = 'Encrypting…'; await Libs.ethers(); text = await new ethers.Wallet(secret).encrypt(pass); name = `reflex-${it.address.slice(0, 8)}.json`; } else { text = JSON.stringify([...B58.dec(secret)]); name = `reflex-${it.address.slice(0, 8)}.json`; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); toast('Downloaded ' + name); b.textContent = 'Downloaded'; } });
+      card.appendChild(box);
+    }
+    else if (act === 'delete') { if (!confirm(`Delete ${it.label} (${shortAddr(it.address)}) from this browser? Export the key first if you still need it.`)) return; await Vault.remove(id); if (Auth.user?.wallets.some(w => w.address.toLowerCase() === it.address.toLowerCase())) { const w = Auth.user.wallets.find(w => w.address.toLowerCase() === it.address.toLowerCase()); if (Auth.user.wallets.length > 1) Auth.removeWallet(w.id).catch(() => { }); } toast('Wallet deleted'); this.render(); }
+    else if (act === 'link' || act === 'signin') { btn.textContent = 'Signing…'; try { const conn = await Vault.conn(it); Wallet.state = conn; if (act === 'link') await Auth.linkWallet(conn); else await Auth.signIn(conn); } catch (e) { toast(e.message || 'Failed'); } this.render(); }
+  },
+  render() {
+    const open = !!Vault.key; $('#vaultLock').classList.toggle('hide', open); $('#vaultBody').classList.toggle('hide', !open);
+    const linked = new Set((Auth.user?.wallets || []).map(w => w.address.toLowerCase()));
+    if (open) {
+      const items = Vault.data.items; const list = $('#localWallets');
+      list.innerHTML = items.length ? items.map((it, i) => { const isLinked = linked.has(it.address.toLowerCase()); return `<div class="wcard" style="--i:${i}" data-id="${it.id}"><div class="top"><div class="chip ${it.chain}" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;border:1px solid ${it.chain === 'evm' ? 'var(--volt)' : 'var(--signal)'};color:${it.chain === 'evm' ? 'var(--volt-text)' : 'var(--signal)'}">${it.chain === 'evm' ? 'EVM' : 'SOL'}</div><div class="lbl" style="flex:1"><input data-label="${it.id}" value="${esc(it.label)}" maxlength="40" aria-label="Wallet label"></div></div><div class="addr">${esc(it.address)}</div><div class="bal" data-bal="${it.id}">…</div><div class="tags"><span class="tag">${it.chain === 'evm' ? 'Ethereum · Base · Arbitrum' : 'Solana'}</span><span class="tag">created here</span>${isLinked ? '<span class="tag on">linked to account</span>' : ''}</div><div class="acts">${Auth.user ? (isLinked ? '' : `<button class="go" data-act="link" data-id="${it.id}">Link to account</button>`) : `<button class="go" data-act="signin" data-id="${it.id}">Sign in with this wallet</button>`}<button data-act="copy" data-id="${it.id}">Copy address</button><button data-act="export" data-id="${it.id}">Export key</button><button class="danger" data-act="delete" data-id="${it.id}">Delete</button></div></div>`; }).join('') : '<div class="empty">No wallets in this browser yet. Create one or import a key above.<span class="mono">keys stay on this device · encrypted with your passphrase</span></div>';
+      items.forEach(async it => { const el = list.querySelector(`[data-bal="${it.id}"]`); const b = await Vault.balance(it); if (el) el.textContent = b ? `balance ${b}` : 'balance unavailable'; });
+    }
+    const ext = $('#extWallets'); const mine = (Auth.user?.wallets || []).filter(w => !(Vault.data?.items || []).some(i => i.address.toLowerCase() === w.address.toLowerCase()));
+    ext.innerHTML = (Auth.user ? mine.map((w, i) => `<div class="wcard" style="--i:${i}"><div class="top"><div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;border:1px solid var(--slate-2);color:var(--ash)">${w.chain === 'evm' ? 'EVM' : 'SOL'}</div><div style="font-weight:600">${esc(w.label || 'Wallet')}${w.is_default ? ' <span class="signal">★</span>' : ''}</div></div><div class="addr">${esc(w.address)}</div><div class="tags"><span class="tag">extension wallet</span><span class="tag on">linked to account</span></div><div class="acts"><button class="danger" data-ext="remove" data-id="${w.id}">Unlink</button></div></div>`).join('') : '') + `<div class="wcard" style="display:flex;align-items:center;justify-content:center;min-height:120px;border-style:dashed"><button class="btn btn-secondary btn-sm" data-ext="add">${Auth.user ? 'Link a browser-extension wallet' : 'Sign in to link extension wallets'} <span class="arrow">→</span></button></div>`;
+  }
+};
+
+/* ═══════════════════════════════ network graph ═══════════════════════════════ */
+const Network = (() => {
+  const SRC = [['x', 'X'], ['truth_social', 'Truth Social'], ['news', 'News wires'], ['filings', 'Filings'], ['telegram', 'Telegram'], ['market', 'Market data'], ['onchain', 'Onchain'], ['prediction', 'Prediction']];
+  const VEN = [['jupiter', 'Jupiter'], ['oneinch', '1inch'], ['uniswap', 'Uniswap'], ['hyperliquid', 'Hyperliquid'], ['binance', 'Binance'], ['bybit', 'Bybit']];
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const venueOf = a => a.venue && a.venue !== 'auto' ? a.venue : (a.action === 'short' ? 'hyperliquid' : a.asset === 'SOL' || a.asset === 'JUP' || a.asset === 'DOGE' ? 'jupiter' : 'oneinch');
+  let data = { agents: [], sources: [], events: [] }, graphs = [], filter = 'all', selected = null, lastFetch = 0;
+
+  function demoAgents() {
+    const base = RULES.map((r, i) => { const src = [...new Set((r.when.join(' ').match(/source <span class="v">(\w+)<\/span>/g) || []).map(m => m.match(/v">(\w+)</)[1]))]; const m = r.then.match(/hl">(\w+)<\/span> <span class="v">\$?(\w+)/); return { id: 'demo' + i, demo: true, name: r.title, asset: (m?.[2] || 'BTC').replace('TOKEN', 'SOL'), action: m?.[1] || 'buy', mode: i % 3 === 0 ? 'live' : 'paper', venue: 'auto', sources: src.length ? src.map(s => s === 'market' ? 'market' : s) : ['x'], fills: Math.floor(rnd(0, 9)), lastFire: Date.now() - rnd(2e4, 9e6), evaluations: Math.floor(rnd(20, 400)), owner: 'demo' }; });
+    if (base[5]) base[5].sources = ['x', 'market', 'onchain']; if (base[3]) base[3].sources = ['x', 'market'];
+    const extra = [['SOL breakout', 'SOL', 'buy', ['market'], 'live'], ['Saylor → BTC', 'BTC', 'buy', ['x', 'filings'], 'paper'], ['ETH ETF odds', 'ETH', 'buy', ['prediction', 'news'], 'live'], ['Whale exit', 'ETH', 'short', ['onchain'], 'paper'], ['TG alpha → JUP', 'JUP', 'buy', ['telegram', 'market'], 'paper'], ['Trump tariffs → short', 'BTC', 'short', ['truth_social', 'news'], 'live'], ['Volume surge DOGE', 'DOGE', 'buy', ['market', 'x'], 'paper']];
+    extra.forEach(([name, asset, action, sources, mode], i) => base.push({ id: 'demox' + i, demo: true, name, asset, action, mode, venue: 'auto', sources, fills: Math.floor(rnd(0, 14)), lastFire: Date.now() - rnd(1e4, 4e7), evaluations: Math.floor(rnd(40, 900)), owner: 'demo' }));
+    return base;
+  }
+  function localData() {
+    const mine = Engine.tasks.filter(t => t.state === 'armed' || t.state === 'fired').map(t => ({ id: t.id, name: t.spec.name, asset: t.spec.then.asset, action: t.spec.then.type, mode: t.mode, venue: t.venue, sources: [...new Set(t.spec.when.triggers.map(x => x.source))], fills: t.fills || 0, lastFire: t.lastFill || null, evaluations: Engine.activity.filter(a => a.taskId === t.id).length, owner: 'you', mine: true }));
+    return { agents: [...mine, ...demoAgents()], sources: SRC.map(([id]) => ({ id, ok: true, latency: Math.round(rnd(8, 90)), events: Math.floor(rnd(2, 40)) })), events: [] };
+  }
+  async function fetchData(force) {
+    if (!force && Date.now() - lastFetch < 6000) return data; lastFetch = Date.now();
+    if (API.on) { try { const j = await API.call('/api/network'); data = j; if (data.agents.length < 6) { data.agents = [...data.agents, ...demoAgents().slice(0, 13 - data.agents.length)]; data.demo = true; } } catch (e) { data = localData(); } }
+    else data = localData();
+    graphs.forEach(g => g.setData(data)); renderSide(); return data;
+  }
+
+  class Graph {
+    constructor(canvas, opts = {}) {
+      this.c = canvas; this.ctx = canvas.getContext('2d'); this.opts = opts; this.nodes = []; this.edges = []; this.particles = []; this.hover = null; this.t = 0; this.byId = new Map();
+      this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas);
+      canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); this.mx = e.clientX - r.left; this.my = e.clientY - r.top; this.pick(); });
+      canvas.addEventListener('pointerleave', () => { this.hover = null; canvas.style.cursor = ''; });
+      canvas.addEventListener('click', () => { if (this.hover?.kind === 'agent') opts.onSelect?.(this.hover.a); });
+      this.resize();
+    }
+    resize() { const r = this.c.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); this.w = r.width; this.h = r.height; this.c.width = r.width * dpr; this.c.height = r.height * dpr; this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); this.layout(); }
+    setData(d) { this.data = d; this.layout(); }
+    layout() {
+      const d = this.data; if (!d || !this.w) return;
+      const W = this.w, H = this.h, pad = 34; const nodes = [], edges = []; const byId = new Map();
+      SRC.forEach(([id, label], i) => { const st = (d.sources || []).find(s => s.id === id) || {}; const n = { id: 's:' + id, kind: 'source', label, x: W * .16, y: pad + (H - 2 * pad) * (i + .5) / SRC.length, r: Math.max(5, Math.min(9, W / 160)), ok: st.ok !== false, lat: st.latency, activity: st.events || 0 }; nodes.push(n); byId.set(n.id, n); });
+      VEN.forEach(([id, label], i) => { const n = { id: 'v:' + id, kind: 'venue', label, x: W * .85, y: pad + 10 + (H - 2 * pad - 20) * (i + .5) / VEN.length, r: Math.max(5, Math.min(8, W / 180)) }; nodes.push(n); byId.set(n.id, n); });
+      let agents = d.agents || []; if (this.opts.limit && agents.length > this.opts.limit) agents = agents.slice(0, this.opts.limit);
+      const cols = Math.max(1, Math.min(6, Math.ceil(agents.length / 8))); const per = Math.ceil(agents.length / cols);
+      agents.forEach((a, i) => { const col = Math.floor(i / per), row = i % per, rows = Math.min(per, agents.length - col * per); const cx = W * (cols === 1 ? .5 : .36 + .28 * col / (cols - 1)); const cy = pad + 14 + (H - 2 * pad - 28) * (row + .5) / rows; const seed = i * 1.7; const n = { id: 'a:' + a.id, kind: 'agent', a, label: a.name, x: cx + Math.sin(seed) * 12, y: cy, r: Math.max(5, Math.min(8, W / 190)), seed }; nodes.push(n); byId.set(n.id, n); a.sources.forEach(s => { if (byId.has('s:' + s)) edges.push({ from: byId.get('s:' + s), to: n, kind: 'in' }); }); const v = byId.get('v:' + venueOf(a)); if (v) edges.push({ from: n, to: v, kind: 'out' }); });
+      this.nodes = nodes; this.edges = edges; this.byId = byId;
+    }
+    pick() { let best = null, bd = 16; for (const n of this.nodes) { const dx = n.x - this.mx, dy = n.y - this.my, dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = n; } } this.hover = best; this.c.style.cursor = best?.kind === 'agent' ? 'pointer' : ''; }
+    pulse(nodeId, dir) { const n = this.byId.get(nodeId); if (!n) return; const es = this.edges.filter(e => dir === 'out' ? e.from === n : e.to === n); es.forEach((e, i) => this.particles.push({ e, p: -i * .08, speed: rnd(.9, 1.3), hot: dir === 'out' })); if (dir === 'out') n.flash = 1; }
+    fireAgent(agentId) { const n = this.byId.get('a:' + agentId); if (!n) return; n.flash = 1; this.edges.filter(e => e.to === n).forEach(e => this.particles.push({ e, p: 0, speed: 1.6 })); setTimeout(() => this.edges.filter(e => e.from === n).forEach(e => this.particles.push({ e, p: 0, speed: 1.3, hot: true })), 500); }
+    sourceEvent(src) { const n = this.byId.get('s:' + src); if (!n) return; n.flash = 1; const es = this.edges.filter(e => e.from === n); (es.length ? es.sort(() => Math.random() - .5).slice(0, 3) : []).forEach((e, i) => this.particles.push({ e, p: -i * .1, speed: rnd(1, 1.4) })); }
+    bez(e, t) { const mx = (e.from.x + e.to.x) / 2; const x = (1 - t) ** 3 * e.from.x + 3 * (1 - t) ** 2 * t * mx + 3 * (1 - t) * t ** 2 * mx + t ** 3 * e.to.x; const y = (1 - t) ** 3 * e.from.y + 3 * (1 - t) ** 2 * t * e.from.y + 3 * (1 - t) * t ** 2 * e.to.y + t ** 3 * e.to.y; return [x, y]; }
+    draw(dt) {
+      const ctx = this.ctx, W = this.w, H = this.h; if (!W) return; this.t += dt;
+      const PINK = css('--signal') || '#ff2e9a', BLUE = css('--volt') || '#2a3bff', BONE = css('--bone') || '#ececec', ASH = css('--ash-2') || '#5d5d63', VT = css('--volt-text') || '#8a95ff';
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,.035)'; for (let x = 20; x < W; x += 28) for (let y = 20; y < H; y += 28) ctx.fillRect(x, y, 1, 1);
+      const hov = this.hover; const linked = new Set(); if (hov) this.edges.forEach(e => { if (e.from === hov || e.to === hov) { linked.add(e); linked.add(e.from); linked.add(e.to); } });
+      for (const e of this.edges) { const on = linked.has(e); ctx.beginPath(); ctx.moveTo(e.from.x, e.from.y); const mx = (e.from.x + e.to.x) / 2; ctx.bezierCurveTo(mx, e.from.y, mx, e.to.y, e.to.x, e.to.y); ctx.strokeStyle = on ? (e.kind === 'in' ? BLUE : PINK) : 'rgba(255,255,255,.07)'; ctx.lineWidth = on ? 1.4 : 1; ctx.globalAlpha = hov && !on ? .35 : 1; ctx.stroke(); ctx.globalAlpha = 1; }
+      this.particles = this.particles.filter(p => p.p < 1.02);
+      for (const p of this.particles) { p.p += dt * .9 * p.speed; if (p.p < 0) continue; const [x, y] = this.bez(p.e, Math.min(1, p.p)); const col = p.hot || p.e.kind === 'out' ? PINK : BLUE; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0; if (p.p >= 1 && p.e.to.kind !== 'source') p.e.to.flash = Math.max(p.e.to.flash || 0, .8); }
+      for (const n of this.nodes) {
+        const dim = hov && !linked.has(n) && n !== hov; const breathe = 1 + Math.sin(this.t * 1.6 + (n.seed || 0)) * .06; const flash = n.flash || 0; if (n.flash) n.flash = Math.max(0, n.flash - dt * 1.4);
+        const col = n.kind === 'source' ? (n.ok ? BLUE : ASH) : n.kind === 'venue' ? BONE : PINK; const alpha = n.kind === 'agent' && n.a.mode === 'paper' ? .55 : 1;
+        ctx.globalAlpha = dim ? .25 : 1;
+        if (flash > 0) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6 + (1 - flash) * 22, 0, 7); ctx.strokeStyle = col; ctx.globalAlpha = (dim ? .25 : 1) * flash * .8; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = dim ? .25 : 1; }
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r * breathe + (n === hov ? 2 : 0), 0, 7); ctx.fillStyle = col; ctx.globalAlpha *= alpha; ctx.shadowColor = col; ctx.shadowBlur = n === hov || flash > .3 ? 22 : 10; ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = dim ? .25 : 1;
+        if (n.kind === 'agent' && n.a.mine) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4, 0, 7); ctx.strokeStyle = BONE; ctx.lineWidth = 1; ctx.stroke(); }
+        ctx.fillStyle = n.kind === 'source' ? VT : n.kind === 'venue' ? ASH : BONE; ctx.font = `${n.kind === 'agent' ? 500 : 400} 10.5px "IBM Plex Mono", monospace`; ctx.textBaseline = 'middle';
+        if (n.kind === 'source') { ctx.textAlign = 'right'; ctx.fillText(n.label.toUpperCase(), n.x - n.r - 10, n.y); if (n.lat != null) { ctx.fillStyle = ASH; ctx.fillText(n.ok ? n.lat + 'ms' : 'down', n.x - n.r - 10, n.y + 13); } }
+        else if (n.kind === 'venue') { ctx.textAlign = 'left'; ctx.fillText(n.label.toUpperCase(), n.x + n.r + 10, n.y); }
+        else if ((this.opts.labels && this.w > 700) || n === hov) { ctx.textAlign = 'center'; ctx.fillStyle = n === hov ? BONE : 'rgba(236,236,236,.75)'; ctx.fillText(n.label.length > 22 ? n.label.slice(0, 21) + '…' : n.label, n.x, n.y - n.r - 12); if (n === hov) { ctx.fillStyle = ASH; ctx.fillText(`${n.a.mode} · ${n.a.fills} fills · ${venueOf(n.a)}`, n.x, n.y + n.r + 14); } }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  let raf = 0, lastT = 0, ambient = 0;
+  function loop(t) {
+    const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+    const active = graphs.filter(g => (g.opts.page === 'home' && currentPage === 'home') || (g.opts.page === 'network' && currentPage === 'network'));
+    if (active.length && !document.hidden) {
+      ambient += dt; if (ambient > rnd(.5, 1.1) && !REDUCED) { ambient = 0; const src = pick(SRC)[0]; active.forEach(g => g.sourceEvent(src)); if (Math.random() < .3) { const ag = pick(data.agents || []); if (ag) active.forEach(g => g.fireAgent(ag.id)); } }
+      active.forEach(g => g.draw(dt));
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function renderSide() {
+    const list = $('#netList'); if (!list) return; const agents = (data.agents || []).filter(a => filter === 'all' || (filter === 'fired' ? a.lastFire && Date.now() - a.lastFire < 36e5 : a.mode === filter));
+    $('#netListCount').textContent = agents.length; $('#netAgents').textContent = (data.agents || []).length; $('#netFeeds').textContent = `${(data.sources || []).filter(s => s.ok !== false).length}/8`;
+    $('#netEvents').textContent = (data.sources || []).reduce((s, x) => s + (x.events || 0), 0); $('#netFires').textContent = (data.agents || []).reduce((s, a) => s + (a.fills || 0), 0);
+    $('#netPreviewStats').textContent = `${(data.agents || []).length} agents · ${(data.sources || []).filter(s => s.ok !== false).length}/8 feeds up${data.demo || (data.agents || []).some(a => a.demo) ? ' · includes demo agents' : ''}`;
+    list.innerHTML = agents.map(a => `<button data-id="${esc(a.id)}" class="${selected === a.id ? 'sel' : ''}"><div class="n"><i class="${a.mode}"></i>${esc(a.name)}${a.demo ? ' <span class="muted">· demo</span>' : a.mine ? ' <span class="signal">· yours</span>' : ''}</div><div class="m">${esc(a.sources.join(' + '))} → ${esc(a.action)} ${esc(a.asset)} · ${esc(venueOf(a))} · ${a.fills} fills</div></button>`).join('') || '<div class="empty" style="margin:14px">No agents match.</div>';
+    const log = $('#netLog'); if (log && data.events?.length) log.innerHTML = data.events.slice(0, 8).map(e => `<li class="quiet"><span class="t">${hhmmssms(new Date(e.ts))}</span><span class="src">${esc(e.source.toUpperCase())}</span><span class="body">${esc(e.summary)}</span><span class="out">${esc(e.entity || '')}</span><span class="lat">—</span></li>`).join('');
+    else if (log && !data.events?.length) log.innerHTML = MON.slice(0, 5).map(ev => `<li class="quiet"><span class="t">${hhmmssms()}</span><span class="src">${esc(ev.src)}</span><span class="body">${esc(ev.acct)} · ${esc(ev.body)}</span><span class="out">${esc(ev.read)}</span><span class="lat">—</span></li>`).join('');
+  }
+  function select(a) {
+    selected = a?.id || null; const d = $('#netDetail'); if (!d) return; if (!a) { d.classList.add('hide'); return; }
+    d.classList.remove('hide'); d.innerHTML = `<b>${esc(a.name)}</b>${a.demo ? ' · demo' : ''}<div class="row"><span>listens to</span><b>${esc(a.sources.join(', '))}</b></div><div class="row"><span>action</span><b>${esc(a.action)} ${esc(a.asset)}</b></div><div class="row"><span>venue</span><b>${esc(venueOf(a))}</b></div><div class="row"><span>mode</span><b>${esc(a.mode)}</b></div><div class="row"><span>fills</span><b>${a.fills}</b></div><div class="row"><span>evaluations</span><b>${a.evaluations ?? '—'}</b></div><div class="row"><span>last fire</span><b>${a.lastFire ? hhmmss(new Date(a.lastFire)) : 'never'}</b></div><div class="row"><span>owner</span><b>${esc(a.owner || 'anon')}</b></div>`;
+    renderSide();
+  }
+  let inited = false;
+  function init() {
+    if (inited) return; inited = true;
+    const pv = $('#netPreview'); if (pv) graphs.push(new Graph(pv, { page: 'home', limit: 14 }));
+    const full = $('#netFull'); if (full) graphs.push(new Graph(full, { page: 'network', labels: true, onSelect: select }));
+    $('#netList')?.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) select(data.agents.find(a => a.id === b.dataset.id)); });
+    $$('.net-filters button').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; $$('.net-filters button').forEach(x => x.classList.toggle('on', x === b)); renderSide(); }));
+    API.ready.then(() => fetchData(true)); setInterval(() => { if ((currentPage === 'home' || currentPage === 'network') && !document.hidden) fetchData(); }, 8000);
+    raf = requestAnimationFrame(loop);
+  }
+  function show() { init(); fetchData(); graphs.forEach(g => g.resize()); window.scrollTo(0, 0); }
+  function fired(taskId) { graphs.forEach(g => g.fireAgent(taskId)); }
+  function event(src) { graphs.forEach(g => g.sourceEvent(src)); }
+  return { init, show, fired, event, fetchData };
+})();
+
+/* ═══════════════════════════════ motion ═══════════════════════════════ */
+const Motion = (() => {
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  function count(el) {
+    if (el.dataset.done) return; el.dataset.done = 1;
+    const target = +el.dataset.count, dur = 1100, t0 = performance.now();
+    if (REDUCED) { el.textContent = target.toLocaleString(); return; }
+    const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = Math.round(target * ease(p)).toLocaleString(); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  function type(el) {
+    if (el.dataset.typed || REDUCED) return; el.dataset.typed = 1;
+    const full = el.textContent; el.textContent = ''; el.classList.add('typing'); let i = 0;
+    const tick = () => { i += 1 + (Math.random() < .3 ? 1 : 0); el.textContent = full.slice(0, i); if (i < full.length) setTimeout(tick, 16 + Math.random() * 24); else setTimeout(() => el.classList.remove('typing'), 1400); };
+    setTimeout(tick, 250);
+  }
+  function reveal() {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const el = en.target; el.classList.add('in'); io.unobserve(el);
+        $$('[data-count]', el).forEach(count);
+        if (el.matches('[data-count]')) count(el);
+        $$('[data-type]', el).forEach(type);
+      });
+    }, { threshold: .12, rootMargin: '0px 0px -5% 0px' });
+    $$('[data-reveal]').forEach(el => io.observe(el));
+    $$('.hero-meta [data-count]').forEach(el => setTimeout(() => count(el), 1000));
+  }
+  function tilt() {
+    if (REDUCED || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    const grid = $('#ruleCards');
+    const reset = c => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); };
+    grid.addEventListener('pointermove', e => {
+      const c = e.target.closest('.rule'); if (!c) return;
+      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); c.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      c.style.setProperty('--ry', ((x - .5) * 7).toFixed(2) + 'deg'); c.style.setProperty('--rx', ((.5 - y) * 7).toFixed(2) + 'deg');
+    });
+    grid.addEventListener('pointerout', e => { const c = e.target.closest('.rule'); if (c && !c.contains(e.relatedTarget)) reset(c); });
+  }
+  function fireCards() {
+    if (REDUCED) return; let i = -1;
+    setInterval(() => {
+      if (document.hidden || currentPage !== 'home') return;
+      const cards = $$('#ruleCards .rule'); if (!cards.length) return;
+      i = (i + 1) % cards.length; const c = cards[i]; c.classList.add('firing'); setTimeout(() => c.classList.remove('firing'), 1500);
+    }, 3600);
+  }
+  function faq() {
+    const list = $('#faqList'); if (!list) return;
+    list.addEventListener('click', e => {
+      const q = e.target.closest('.q'); if (!q) return;
+      const item = q.parentElement, open = !item.classList.contains('open');
+      $$('.faq-item.open', list).forEach(o => { if (o !== item) { o.classList.remove('open'); $('.q', o).setAttribute('aria-expanded', 'false'); } });
+      item.classList.toggle('open', open); q.setAttribute('aria-expanded', String(open));
+    });
+  }
+  function nav() {
+    const n = $('.nav'), bar = $('#navProgress'); let raf = 0;
+    const update = () => { raf = 0; const y = scrollY; n.classList.toggle('scrolled', y > 24); const h = document.documentElement.scrollHeight - innerHeight; bar.style.setProperty('--p', h > 0 ? Math.min(1, y / h).toFixed(4) : 0); };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true }); update();
+  }
+  function spot() {
+    const el = $('#spot'); if (!el || REDUCED || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    let tx = innerWidth / 2, ty = innerHeight / 2, x = tx, y = ty, on = false;
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; if (!on) { on = true; el.classList.add('on'); } }, { passive: true });
+    document.addEventListener('pointerleave', () => { on = false; el.classList.remove('on'); });
+    (function loop() { x += (tx - x) * .08; y += (ty - y) * .08; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; requestAnimationFrame(loop); })();
+  }
+  function parallax() {
+    const art = $('#heroArt'); if (!art || REDUCED || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    const img = $('.img', art);
+    addEventListener('pointermove', e => { if (currentPage !== 'home') return; const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5; img.style.setProperty('--px', (dx * -18).toFixed(1) + 'px'); img.style.setProperty('--py', (dy * -12).toFixed(1) + 'px'); }, { passive: true });
+  }
+  return { init() { reveal(); tilt(); fireCards(); faq(); nav(); spot(); } };
+})();
+
+/* ═══════════════════════════════ init ═══════════════════════════════ */
+Wallet.discover();
+API.probe().then(async () => { await Auth.load(); if (currentPage === 'app') App.onAuthChange(); });
+Motion.init();
+Monitor.init();
+Network.init();
+route();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!-- ───────────────────────── WALLETS ───────────────────────── -->
+<main class="page" id="page-wallets">
+  <div class="wpage">
+    <div class="net-top">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>Wallets</div>
+        <h1 class="display">Your keys. <em>Your wallets.</em></h1>
+        <p class="lede" style="margin-top:14px;max-width:56ch">Create fresh wallets, import ones you already have, export them any time, delete them when you're done. Keys are encrypted with your passphrase and never leave this browser; only the public address is linked to your Reflex account.</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="vault" id="vaultLock">
+        <div class="vault-ico" aria-hidden="true">⌁</div>
+        <div>
+          <div class="vault-t" id="vaultTitle">Unlock your wallet vault</div>
+          <div class="vault-d" id="vaultDesc">Enter the passphrase that encrypts your keys in this browser.</div>
+          <div class="vault-row">
+            <input class="input" id="vaultPass" type="password" placeholder="Passphrase" autocomplete="current-password" spellcheck="false">
+            <button class="btn btn-primary" id="vaultUnlock">Unlock <span class="arrow">→</span></button>
+          </div>
+          <div class="status-line" id="vaultStatus"></div>
+        </div>
+      </div>
+
+      <div id="vaultBody" class="hide">
+        <div class="wtoolbar">
+          <button class="btn btn-primary btn-sm" id="wCreateEvm">Create EVM wallet</button>
+          <button class="btn btn-primary btn-sm" id="wCreateSol">Create Solana wallet</button>
+          <button class="btn btn-secondary btn-sm" id="wImportBtn">Import</button>
+          <span class="status-line" id="wStatus"></span>
+          <button class="btn btn-ghost btn-sm" id="vaultLockBtn" style="margin-left:auto">Lock vault</button>
+        </div>
+        <div class="importbox hide" id="importBox">
+          <div class="row2">
+            <div class="field"><label for="impChain">Chain</label><select class="select" id="impChain"><option value="evm">EVM · Ethereum, Base, Arbitrum</option><option value="sol">Solana</option></select></div>
+            <div class="field"><label for="impLabel">Label</label><input class="input" id="impLabel" placeholder="Trading wallet"></div>
+          </div>
+          <div class="field"><label for="impSecret">Private key, seed phrase, or Solana secret key (base58 or JSON byte array)</label><textarea class="textarea" id="impSecret" spellcheck="false" autocomplete="off" style="min-height:80px"></textarea></div>
+          <div style="display:flex;gap:8px;align-items:center"><button class="btn btn-primary btn-sm" id="impGo">Import wallet <span class="arrow">→</span></button><button class="btn btn-ghost btn-sm" id="impCancel">Cancel</button><span class="status-line" id="impStatus"></span></div>
+        </div>
+        <div class="wcards" id="localWallets"></div>
+        <div class="eyebrow" style="margin:36px 0 12px">External wallets linked to your account</div>
+        <div class="wcards" id="extWallets"></div>
+      </div>
+    </div>
+  </div>
+</main>

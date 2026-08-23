@@ -1,0 +1,23 @@
+{
+  "name": "reflex",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "bs58": "^6.0.0",
+    "ethers": "^6.13.4",
+    "jose": "^5.9.6",
+    "tweetnacl": "^1.0.3"
+  },
+  "description": "Autonomous event-driven trading agent: IF something happens online, THEN execute the trade.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node dev.js",
+    "build": "python3 src/build.py"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_USER/reflex"
+  }
+}
